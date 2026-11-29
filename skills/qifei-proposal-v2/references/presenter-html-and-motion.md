@@ -100,6 +100,13 @@
    - 观众窗口 `.slide-frame` 强制数学锁定 16:9，所有动效舞台统一按内框精确比例缩放（`scale(layer.clientWidth / 1920, layer.clientHeight / 1080)`），避免 1px 边框或非 16:9 窗口造成的像素偏移；
    - 所有非激活层与未打开弹窗强制 `visibility: hidden` + `:not(.open) * { pointer-events: none !important; }`，且**禁止对 `visibility` 添加 CSS transition**，彻底杜绝跨页透明层拦截点击或切页残影。
 
+1. **语义 `slide_key` 与 DOM 动效锚点（抗删插页漂移）**：
+   - 每页可在 `deck-spec.json` 与 HTML `.slide-canvas` 上声明稳定语义标识 `slide_key`（如 `financial_gp_funnel`、`closing_consensus`）；`motion-plan.json` 优先按 `slide_key` 绑定动效，删页或插页后不再需要重写页码或重改 `P28`/`P72` 逻辑；
+   - 运行 `node scripts/extract_motion_anchors.mjs <项目目录> <pages.html...> --out exports/motion-anchors.json` 自动从页面 `[data-motion-anchor]` 元素提取 1920×1080 精确坐标，并通过 `build_presenter_html.py --anchors-json exports/motion-anchors.json` 注入讲解台；
+   - 运行时提供标准钩子 `window.__qifeiPresenter`（`currentSlide()`、`isKey(k)`、`getAnchor(name)`、`goToKey(k)`、`onSlideChange(fn)`），动效脚本按语义锚点驱动，杜绝手写硬编码像素坐标。
+2. **一等闭环与状态同步（`deliverable_format=presenter_html`）**：
+   - 若 Owner 确认仅以离线 HTML 讲解台作为最终交付（无需导出 PPTX），初始化时可设 `--deliverable-format presenter_html`，并在打包验收后运行 `python3 scripts/closeout_presenter.py --project <项目目录> --html exports/<讲解台>.html --notes content/speaker-notes.md --approved-by <Owner> --record-id <ID> --advance-to-export` 同步 `slide_count`、`order_hash` 与 Owner 审批记录，让 `validate_project.py` 在 `export` 阶段一次通过。
+
 ---
 
 ## 6. 执行工作流与验收门禁

@@ -65,22 +65,39 @@ def encode_image_data_uri(img_path: pathlib.Path, webp_quality: int = 84) -> str
     return f"data:{mime};base64," + base64.b64encode(img_path.read_bytes()).decode("ascii")
 
 
-def analyze_motion_pacing(slide_ids: list[str], motion_plan: dict[str, Any]) -> dict[str, Any]:
-    """Check consecutive static-slide gaps against the >=12 warn / >=20 required pacing guardrail."""
-    active_ids: set[str] = set()
+def analyze_motion_pacing(
+    slide_ids: list[str],
+    motion_plan: dict[str, Any],
+    slide_keys: list[str] | None = None,
+) -> dict[str, Any]:
+    """Check consecutive static-slide gaps against the >=12 warn / >=20 required pacing guardrail.
+
+    Matches motion plan entries by either semantic `slide_key` (preferred, order-independent)
+    or legacy `slide_id`.
+    """
+    active_tokens: set[str] = set()
     for item in motion_plan.get("slides", []):
-        sid = item.get("slide_id")
         tier = str(item.get("tier", "none")).lower()
-        if sid and tier not in ("none", "static", ""):
-            active_ids.add(sid)
+        if tier in ("none", "static", ""):
+            continue
+        for tok in (item.get("slide_key"), item.get("slide_id")):
+            if tok:
+                active_tokens.add(str(tok))
+
+    keys = slide_keys if (slide_keys and len(slide_keys) == len(slide_ids)) else list(slide_ids)
+
+    def _is_active(i: int) -> bool:
+        return slide_ids[i] in active_tokens or keys[i] in active_tokens
 
     runs: list[dict[str, Any]] = []
     cur_start: int | None = None
+    active_count = 0
     for idx, sid in enumerate(slide_ids):
-        if sid not in active_ids:
+        if not _is_active(idx):
             if cur_start is None:
                 cur_start = idx
         else:
+            active_count += 1
             if cur_start is not None:
                 runs.append({
                     "start_idx": cur_start + 1,
@@ -104,7 +121,7 @@ def analyze_motion_pacing(slide_ids: list[str], motion_plan: dict[str, Any]) -> 
     violations = [r for r in runs if r["length"] >= 20]
     return {
         "total_slides": len(slide_ids),
-        "motion_slides": len(active_ids & set(slide_ids)),
+        "motion_slides": active_count,
         "max_static_run": max_run,
         "warnings_12_to_19": warnings,
         "violations_ge_20": violations,
@@ -116,11 +133,17 @@ def collect_slides(
     slides_manifest: list[dict[str, Any]],
     langs: list[str],
     webp_quality: int = 84,
+    anchors_map: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     slides: list[dict[str, Any]] = []
+    amap = anchors_map or {}
     for num, raw in enumerate(slides_manifest, 1):
+        sid = str(raw["slide_id"])
+        skey = str(raw.get("slide_key") or sid)
+        anchors = raw.get("anchors") or amap.get(skey) or amap.get(sid) or {}
         entry: dict[str, Any] = {
-            "id": raw["slide_id"],
+            "id": sid,
+            "key": skey,
             "num": num,
             "ch_id": raw.get("ch_id", "CH01"),
             "ch_zh": raw.get("ch_zh", raw.get("chapter", "")),
@@ -132,12 +155,13 @@ def collect_slides(
             "kp_en": raw.get("kp_en", ""),
             "note_zh": raw.get("note_zh", ""),
             "note_en": raw.get("note_en", ""),
+            "anchors": anchors,
         }
         if "zh" in langs:
-            p_zh = pathlib.Path(raw["img_zh"])
+            p_zh = pathlib.Path(raw.get("img_zh") or raw["img"])
             entry["img_zh"] = encode_image_data_uri(p_zh, webp_quality)
         if "en" in langs:
-            p_en = pathlib.Path(raw.get("img_en") or raw["img_zh"])
+            p_en = pathlib.Path(raw.get("img_en") or raw.get("img_zh") or raw["img"])
             entry["img_en"] = encode_image_data_uri(p_en, webp_quality)
         slides.append(entry)
     return slides
@@ -585,7 +609,7 @@ body.is-presenter .next-preview-box {{ display: flex; }}
       if (saved && typeof saved === "object") {{
         edits = saved;
         slides.forEach(s => {{
-          const e = edits[s.id];
+          const e = edits[s.key || s.id] || edits[s.id];
           if (e) Object.assign(s, e);
         }});
       }}
@@ -611,7 +635,8 @@ body.is-presenter .next-preview-box {{ display: flex; }}
     let h = decodeURIComponent((location.hash || "").replace(/^#/, "")).trim();
     if (h.startsWith("audience:")) h = h.slice("audience:".length);
     if (!h || h === "audience") return;
-    const found = slides.findIndex(s => s.id.toLowerCase() === h.toLowerCase());
+    const hl = h.toLowerCase();
+    const found = slides.findIndex(s => s.id.toLowerCase() === hl || (s.key && s.key.toLowerCase() === hl));
     if (found >= 0) idx = found;
   }}
 
@@ -649,11 +674,11 @@ body.is-presenter .next-preview-box {{ display: flex; }}
         if ($("ed-note-zh")) s.note_zh = $("ed-note-zh").value;
         if ($("ed-kp-en")) s.kp_en = $("ed-kp-en").value;
         if ($("ed-note-en")) s.note_en = $("ed-note-en").value;
-        edits[s.id] = {{ duration: s.duration, kp_zh: s.kp_zh, kp_en: s.kp_en, note_zh: s.note_zh, note_en: s.note_en }};
+        edits[s.key || s.id] = {{ duration: s.duration, kp_zh: s.kp_zh, kp_en: s.kp_en, note_zh: s.note_zh, note_en: s.note_en }};
         persistEdits();
       }}));
       $("ed-done")?.addEventListener("click", () => {{ isEditing = false; renderNotes(s); }});
-      $("ed-reset")?.addEventListener("click", () => {{ Object.assign(s, defaults[idx]); delete edits[s.id]; persistEdits(); renderNotes(s); toast(`已还原 ${{s.id}}`); }});
+      $("ed-reset")?.addEventListener("click", () => {{ Object.assign(s, defaults[idx]); delete edits[s.key || s.id]; delete edits[s.id]; persistEdits(); renderNotes(s); toast(`已还原 ${{s.id}}`); }});
       return;
     }}
     let html = "";
@@ -669,12 +694,38 @@ body.is-presenter .next-preview-box {{ display: flex; }}
     $("notes-body").scrollTop = 0;
   }}
 
+  const slideListeners = [];
+  window.__qifeiPresenter = {{
+    currentSlide: () => {{
+      const s = slides[idx];
+      return {{ id: s.id, key: s.key || s.id, num: s.num, idx, lang, anchors: s.anchors || {{}} }};
+    }},
+    isKey: (target) => {{
+      const s = slides[idx];
+      return Boolean(s && (s.key === target || s.id === target));
+    }},
+    getAnchor: (name) => {{
+      const s = slides[idx];
+      return (s && s.anchors && s.anchors[name]) || null;
+    }},
+    goToKey: (target) => {{
+      const found = slides.findIndex(s => s.key === target || s.id === target);
+      if (found >= 0) go(found);
+    }},
+    onSlideChange: (fn) => {{
+      if (typeof fn === "function") slideListeners.push(fn);
+    }}
+  }};
+
   function render(fromSync = false) {{
     const s = slides[idx];
+    const sKey = s.key || s.id;
     const imgEl = $("slide-img");
     const crossCh = Boolean(lastChId && lastChId !== s.ch_id);
     const swapCls = crossCh ? "swapping-ch" : "swapping";
     imgEl.classList.add(swapCls);
+    imgEl.dataset.slideId = s.id;
+    imgEl.dataset.slideKey = sKey;
     requestAnimationFrame(() => {{
       imgEl.src = lang === "zh" ? (s.img_zh || s.img_en) : (s.img_en || s.img_zh);
       requestAnimationFrame(() => imgEl.classList.remove("swapping", "swapping-ch"));
@@ -682,6 +733,7 @@ body.is-presenter .next-preview-box {{ display: flex; }}
     lastChId = s.ch_id;
 
     $("meta-sid").textContent = s.id;
+    $("meta-sid").dataset.slideKey = sKey;
     $("meta-ch").textContent = lang === "zh" ? s.ch_zh : s.ch_en;
     $("meta-title").textContent = lang === "zh" ? s.title_zh : s.title_en;
     $("page-counter").textContent = `${{idx + 1}} / ${{slides.length}}`;
@@ -711,6 +763,8 @@ body.is-presenter .next-preview-box {{ display: flex; }}
     }} else if (!fromSync) {{
       postToOpener({{ type: "sync", idx, lang }});
     }}
+    const snap = window.__qifeiPresenter.currentSlide();
+    for (const fn of slideListeners) {{ try {{ fn(snap); }} catch (_) {{}} }}
   }}
 
   function go(nextIdx, fromSync = false) {{
@@ -860,6 +914,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--motion-css", help="Optional extra CSS file for motion layers")
     ap.add_argument("--motion-dom", help="Optional extra HTML snippet injected inside .slide-frame")
     ap.add_argument("--motion-js", help="Optional extra <script> bundle appended before </body>")
+    ap.add_argument("--anchors-json", help="Optional JSON produced by extract_motion_anchors.mjs mapping slide_key/slide_id to 1920x1080 anchor boxes")
     ap.add_argument("--out", help="Output HTML file path")
     ap.add_argument("--check-motion-plan", help="Validate a motion-plan.json for consecutive static-slide pacing (>=12 warn, >=20 fail)")
     ap.add_argument("--slide-ids-json", help="JSON list of slide_ids (or deck-spec.json) used with --check-motion-plan")
@@ -867,12 +922,19 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.check_motion_plan:
         plan = json.loads(pathlib.Path(args.check_motion_plan).read_text(encoding="utf-8"))
+        slide_keys: list[str] | None = None
         if args.slide_ids_json:
             raw_ids = json.loads(pathlib.Path(args.slide_ids_json).read_text(encoding="utf-8"))
-            slide_ids = [s["slide_id"] for s in raw_ids["slides"]] if isinstance(raw_ids, dict) else list(raw_ids)
+            if isinstance(raw_ids, dict) and isinstance(raw_ids.get("slides"), list):
+                slide_ids = [s["slide_id"] for s in raw_ids["slides"]]
+                slide_keys = [str(s.get("slide_key") or s["slide_id"]) for s in raw_ids["slides"]]
+            else:
+                slide_ids = list(raw_ids)
         else:
             slide_ids = list(plan.get("slide_order", []))
-        report = analyze_motion_pacing(slide_ids, plan)
+            if isinstance(plan.get("slide_key_order"), list):
+                slide_keys = list(plan["slide_key_order"])
+        report = analyze_motion_pacing(slide_ids, plan, slide_keys=slide_keys)
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 2 if report["status"] == "FAIL_PACING_GAP" else 0
 
@@ -881,7 +943,11 @@ def main(argv: list[str] | None = None) -> int:
 
     manifest = json.loads(pathlib.Path(args.manifest).read_text(encoding="utf-8"))
     langs = [x.strip() for x in args.langs.split(",") if x.strip() in ("zh", "en")] or ["zh"]
-    slides = collect_slides(manifest["slides"], langs)
+    anchors_map: dict[str, dict[str, Any]] = {}
+    if args.anchors_json:
+        raw_anchors = json.loads(pathlib.Path(args.anchors_json).read_text(encoding="utf-8"))
+        anchors_map = raw_anchors.get("slides", raw_anchors) if isinstance(raw_anchors, dict) else {}
+    slides = collect_slides(manifest["slides"], langs, anchors_map=anchors_map)
     chapters = manifest.get("chapters") or [["CH01", "全案", "Deck", 1, len(slides)]]
 
     html = build_html(

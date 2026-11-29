@@ -224,7 +224,14 @@ def validate_speaker_notes(project: Path, state: dict) -> list[str]:
         errors.append("speaker_notes.final_slide_count must match the final deck")
     if notes.get("final_order_hash") != final_order_hash(slide_ids):
         errors.append("speaker_notes.final_order_hash must match the final slide order")
-    if state.get("content_authority") == "feishu" and not str(notes.get("feishu_doc_url") or "").strip():
+    presenter = state.get("presenter_html") if isinstance(state.get("presenter_html"), dict) else {}
+    deliverable_format = str(state.get("deliverable_format") or "pptx_pdf").strip()
+    presenter_only = deliverable_format == "presenter_html" and presenter.get("enabled") is True
+    if (
+        state.get("content_authority") == "feishu"
+        and not presenter_only
+        and not str(notes.get("feishu_doc_url") or "").strip()
+    ):
         errors.append("speaker_notes.feishu_doc_url is required when Feishu is the content authority")
     _, backup_error = registered_project_file(project, notes.get("local_backup_path"), "content")
     if backup_error:
@@ -559,6 +566,54 @@ def validate_visual_review(project: Path, state: dict) -> list[str]:
         missing = [item for item in VISUAL_REVIEW_ITEMS if item not in (page.get("checks") or {})]
         if missing:
             errors.append(f"visual_review: {slide_id} misses checklist items {', '.join(missing)}")
+    return errors
+
+
+def validate_presenter_export(project: Path, state: dict) -> list[str]:
+    """Validate an offline HTML presenter deck as a first-class export closeout path."""
+    errors: list[str] = []
+    presenter = state.get("presenter_html") if isinstance(state.get("presenter_html"), dict) else {}
+    if presenter.get("enabled") is not True:
+        return ["presenter_html.enabled must be true for presenter_html export closeout"]
+    output_path, output_error = registered_project_file(project, presenter.get("output_path"), "exports")
+    if output_error:
+        errors.append(f"presenter_html.output_path: {output_error}; build and register the presenter HTML")
+    elif output_path and output_path.stat().st_size == 0:
+        errors.append("presenter_html.output_path must be a non-empty HTML file")
+
+    deck_path = project / "deck" / "deck-spec.json"
+    try:
+        deck = load_json(deck_path)
+    except ValueError as exc:
+        errors.append(str(exc))
+    else:
+        slides = deck.get("slides") if isinstance(deck.get("slides"), list) else []
+        slide_ids = [str(s.get("slide_id") or "").strip() for s in slides if isinstance(s, dict)]
+        expected_hash = final_order_hash(slide_ids)
+        if presenter.get("slide_count") != len(slide_ids):
+            errors.append(
+                f"presenter_html.slide_count ({presenter.get('slide_count')}) must match deck-spec.json ({len(slide_ids)}); "
+                "run scripts/closeout_presenter.py"
+            )
+        if presenter.get("order_hash") != expected_hash:
+            errors.append("presenter_html.order_hash must match the final slide order; run scripts/closeout_presenter.py")
+
+    motion_tier = str(presenter.get("motion_tier") or "none").strip()
+    if motion_tier != "none":
+        max_static = presenter.get("max_static_run")
+        if isinstance(max_static, int) and max_static >= 20:
+            errors.append(f"presenter_html.max_static_run ({max_static}) must be < 20")
+        motion_plan_rel = presenter.get("motion_plan_path")
+        if motion_plan_rel:
+            _, plan_err = registered_project_file(project, motion_plan_rel, "deck")
+            if plan_err:
+                errors.append(f"presenter_html.motion_plan_path: {plan_err}")
+            if presenter.get("motion_plan_approved") is not True:
+                errors.append("presenter_html.motion_plan_approved must be true when motion_plan_path is registered")
+
+    approvals = state.get("approvals") if isinstance(state.get("approvals"), dict) else {}
+    if not is_approved(approvals, "final_assembly"):
+        errors.append("presenter_html export requires Owner approval on final_assembly")
     return errors
 
 
@@ -1152,12 +1207,26 @@ def validate_project(project: Path) -> list[str]:
     if phase_index >= PHASES.index("design_system") and not state.get("design_version"):
         errors.append("design_version is required after design approval")
 
+    deliverable_format = str(state.get("deliverable_format") or "pptx_pdf").strip()
+    presenter_cfg = state.get("presenter_html") if isinstance(state.get("presenter_html"), dict) else {}
+    presenter_only_export = deliverable_format == "presenter_html" and presenter_cfg.get("enabled") is True
+
     if phase_index >= PHASES.index("speaker_notes") and task_mode != "inherited_module":
-        errors.extend(validate_visual_review(project, state))
+        has_visual_review = bool((state.get("visual_review") or {}).get("report_path"))
+        if not presenter_only_export or has_visual_review:
+            errors.extend(validate_visual_review(project, state))
     if phase == "export":
-        for assembly_error in validate_assembly_ready(project, require_final=True):
-            errors.append(assembly_error)
-        errors.extend(validate_final_check(project, state))
+        if deliverable_format == "presenter_html":
+            errors.extend(validate_presenter_export(project, state))
+        elif deliverable_format == "both":
+            for assembly_error in validate_assembly_ready(project, require_final=True):
+                errors.append(assembly_error)
+            errors.extend(validate_final_check(project, state))
+            errors.extend(validate_presenter_export(project, state))
+        else:
+            for assembly_error in validate_assembly_ready(project, require_final=True):
+                errors.append(assembly_error)
+            errors.extend(validate_final_check(project, state))
 
     # Missing capabilities are put to the Owner before work goes past intake; never a silent downgrade.
     errors.extend(runtime_gap_errors(state, phase_index))

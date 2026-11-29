@@ -63,6 +63,12 @@ def parse_args() -> argparse.Namespace:
         help="Stop at confirmed content, reviewed slides, or final export",
     )
     parser.add_argument(
+        "--deliverable-format",
+        choices=("pptx_pdf", "presenter_html", "both"),
+        default="pptx_pdf",
+        help="Primary final deliverable channel: pptx_pdf (default), presenter_html (offline HTML deck), or both",
+    )
+    parser.add_argument(
         "--content-authority",
         choices=("studio", "feishu", "local"),
         help="Override the default content authority for full or standalone work",
@@ -179,9 +185,28 @@ def main() -> int:
         "task_mode": args.task_mode,
         "task_nature": args.task_nature,
         "deliverable_level": deliverable_level,
+        "deliverable_format": args.deliverable_format,
         "content_authority": content_authority,
         "module_context": None,
     })
+    if args.deliverable_format in ("presenter_html", "both") and "presenter_html" not in state:
+        state["presenter_html"] = {
+            "enabled": True,
+            "languages": ["zh"],
+            "notes_editable": True,
+            "dual_screen": True,
+            "motion_tier": "enhanced",
+            "motion_plan_path": None,
+            "motion_plan_approved": False,
+            "max_static_run": None,
+            "output_path": None,
+            "anchors_path": None,
+            "bilingual_spec_path": None,
+            "slide_count": None,
+            "order_hash": None,
+            "closeout_at": None,
+            "closeout_by": None,
+        }
     if content_authority == "local":
         state["proposal_draft"]["authority"] = "local"
     if content_authority == "studio":

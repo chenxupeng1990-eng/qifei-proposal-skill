@@ -26,6 +26,7 @@
     "task_mode": {"enum": ["full_deck", "inherited_module", "standalone_module"]},
     "task_nature": {"enum": ["persuasive", "visual_showcase"]},
     "deliverable_level": {"enum": ["content", "slides", "export"]},
+    "deliverable_format": {"enum": ["pptx_pdf", "presenter_html", "both"]},
     "content_authority": {"enum": ["studio", "feishu", "local", "inherit_parent"]},
     "module_context": {
       "type": ["object", "null"],
@@ -118,7 +119,9 @@
     },
     "visual_review": {"type": "object"},
     "final_check": {"type": "object"},
-    "presenter_html": {"$ref": "#/$defs/presenterHtml"}
+    "presenter_html": {"$ref": "#/$defs/presenterHtml"},
+    "term_guard": {"type": ["object", "null"]},
+    "financial_model": {"type": ["object", "null"]}
   },
   "additionalProperties": false,
   "$defs": {
@@ -257,7 +260,13 @@
         "motion_plan_path": {"type": ["string", "null"]},
         "motion_plan_approved": {"type": "boolean"},
         "max_static_run": {"type": ["integer", "null"]},
-        "output_path": {"type": ["string", "null"]}
+        "output_path": {"type": ["string", "null"]},
+        "anchors_path": {"type": ["string", "null"]},
+        "bilingual_spec_path": {"type": ["string", "null"]},
+        "slide_count": {"type": ["integer", "null"]},
+        "order_hash": {"type": ["string", "null"]},
+        "closeout_at": {"type": ["string", "null"]},
+        "closeout_by": {"type": ["string", "null"]}
       },
       "additionalProperties": false
     },
