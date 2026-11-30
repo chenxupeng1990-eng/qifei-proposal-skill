@@ -1,0 +1,670 @@
+<!--
+  qifei-proposal-v2 · 储备动效「空间分层」参考实现（规则见 references/spatial-motion-reserve.md）
+  四个场景：A′ 开花视频 + 逐帧遮罩穿插 + 定格推近；A 静态底图景深舞台；B 横向长廊；C 立体数据。
+  素材通过同目录 assets.js 注入：window.ASSETS = { plate, depth, l_objects, sprig, bottle, wall, s1..s6,
+  bloom(上下叠放视频), v_plate, v_objects, v_depth, geist }；window.META = { objects:[x,y,w,h], v_objects:[x,y,w,h] }。
+  图层由 scripts/build_spatial_layers.py 生成；交付时把 assets.js 内联成单文件。
+  冻帧检查：?s=场景序号&p=节拍进度&t=视频秒数（如 ?s=0&t=4.2、?s=2&p=6）。
+  文案与数据均为占位数字，BONDI WASH 案例中的市场数据已移除。
+-->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提案空间动效三方向</title>
+<style>
+  :root { --ink:#141414; --muted:#6B6B6B; --accent:#2F3A34; --accent2:#A9B4AC; --surface:#F3F2EF; --ground:#E9E7E2; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #1b1d1c; overflow: hidden; font-family: "Geist","PingFang SC","Microsoft YaHei","Source Han Sans SC","Noto Sans CJK SC","Helvetica Neue",sans-serif; font-weight: 300; font-variant-numeric: tabular-nums; color: var(--ink); }
+  #viewport { position: absolute; inset: 0 0 52px 0; display: flex; align-items: center; justify-content: center; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; background: var(--ground); overflow: hidden; }
+  .scene { position: absolute; inset: 0; visibility: hidden; opacity: 0; pointer-events: none; }
+  .scene.on { visibility: visible; opacity: 1; pointer-events: auto; }
+  .layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 540px; will-change: transform; pointer-events: none; }
+  .abs { position: absolute; }
+
+  /* HUD */
+  #hud { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; display: flex; align-items: center; gap: 18px; padding: 0 20px; color: #cfd3cf; font-size: 13px; background: #121413; }
+  #hud .tabs { display: flex; gap: 6px; }
+  #hud .tabs button { font: inherit; color: #aab0ab; background: transparent; border: 1px solid #333836; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  #hud .tabs button.on { color: #fff; background: #2F3A34; border-color: #2F3A34; }
+  #dots { display: flex; gap: 6px; align-items: center; }
+  #dots i { width: 7px; height: 7px; border-radius: 50%; background: #3d433f; display: block; }
+  #dots i.on { background: #e8ebe8; }
+  #hud .keys { margin-left: auto; color: #7d847f; }
+  #hud .keys b { color: #cfd3cf; font-weight: 500; }
+  #mouseflag { color: #7d847f; }
+
+  /* A 景深舞台 */
+  #A canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .giant { font-family: "Geist","Helvetica Neue",sans-serif; font-weight: 200; font-size: 318px; letter-spacing: 0.035em; color: #9FAAA2; white-space: nowrap; line-height: 1; }
+  .a-title { left: 128px; top: 132px; font-size: 76px; line-height: 1.3; font-weight: 300; letter-spacing: .08em; color: var(--ink); }
+  .a-title span { display: inline-block; }
+  .a-sub { left: 132px; top: 344px; font-size: 26px; color: var(--muted); letter-spacing: .08em; }
+  .callout { font-size: 22px; color: var(--accent); white-space: nowrap; padding: 18px 26px 20px; background: rgba(255,255,255,.58); -webkit-backdrop-filter: blur(16px) saturate(1.1); backdrop-filter: blur(16px) saturate(1.1); border: 1px solid rgba(255,255,255,.7); border-radius: 4px; box-shadow: 0 10px 30px rgba(40,40,30,.08); }
+  .callout .ln { display: block; width: 0; height: 1px; background: var(--accent); margin-bottom: 12px; }
+  .callout b { display: block; font-size: 30px; font-weight: 400; color: var(--ink); margin-bottom: 4px; }
+
+  /* B 横向长廊 */
+  #B { background: var(--surface); }
+  .b-col { position: absolute; left: 0; top: 0; width: 700px; height: 1080px; z-index: 5; background: linear-gradient(90deg, var(--surface) 78%, rgba(243,242,239,0)); padding: 120px 0 0 120px; }
+  .kicker { font-size: 18px; letter-spacing: .12em; color: var(--muted); }
+  .b-title { margin-top: 26px; font-size: 60px; line-height: 1.3; font-weight: 300; letter-spacing: .06em; }
+  .b-subt { margin-top: 26px; font-size: 26px; line-height: 1.5; color: var(--muted); width: 470px; }
+  .b-count { position: absolute; left: 120px; bottom: 150px; font-family: "Geist","Helvetica Neue",sans-serif; font-weight: 200; font-size: 120px; line-height: 1; color: var(--accent); }
+  .b-count small { font-size: 34px; color: var(--accent2); margin-left: 10px; }
+  .b-track { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; perspective: 1800px; perspective-origin: 1100px 540px; }
+  .card { position: absolute; left: 0; top: 0; width: 540px; height: 720px; border-radius: 4px; overflow: hidden; transform-origin: 50% 50%; box-shadow: 0 30px 60px rgba(40,40,30,.16); background: #ddd; }
+  .card .img { position: absolute; left: -10%; top: 0; width: 120%; height: 100%; background-size: cover; background-position: center; }
+  .card .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 52%, rgba(20,22,20,.58) 100%); }
+  .card .spot { position: absolute; inset: 0; mix-blend-mode: soft-light; }
+  .card .cap { position: absolute; left: 40px; right: 40px; bottom: 36px; color: #fff; }
+  .card .cap b { display: block; font-size: 38px; font-weight: 400; letter-spacing: .08em; }
+  .card .cap span { display: block; font-size: 22px; margin-top: 8px; opacity: .92; }
+  .card .cap em { display: block; font-style: normal; font-size: 17px; margin-top: 14px; opacity: .78; letter-spacing: .02em; }
+  .card .mini { position: absolute; left: 34px; bottom: 30px; font-size: 22px; color: #fff; white-space: nowrap; opacity: 0; transform-origin: 0 100%; }
+  .b-dim { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+
+  /* C 立体数据 */
+  #C { background: var(--surface); }
+  .c-head { left: 120px; top: 96px; }
+  .c-title { font-size: 52px; line-height: 1.3; font-weight: 300; letter-spacing: .04em; margin-top: 18px; width: 1300px; }
+  .fig-wrap { left: 120px; top: 330px; width: 1060px; height: 330px; perspective: 1400px; perspective-origin: 30% 50%; }
+  .fig { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+  .fig .slab { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: "Geist","Helvetica Neue",sans-serif; font-weight: 300; font-size: 230px; line-height: 1; letter-spacing: -.02em; }
+  .fig .slab .u { font-family: "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; font-size: 116px; font-weight: 300; margin-left: 12px; }
+  .fig-label { left: 124px; top: 600px; font-size: 24px; color: var(--muted); width: 980px; line-height: 1.5; }
+  .panel { left: 1300px; top: 300px; width: 480px; height: 640px; }
+  .panel .inner { position: absolute; inset: 0; overflow: hidden; background-size: cover; background-position: center; }
+  .panel .frame { position: absolute; inset: 0; border: 2px solid var(--accent); }
+  .panel .tag { position: absolute; right: 0; top: 100%; margin-top: 14px; font-size: 18px; color: var(--muted); letter-spacing: .06em; }
+  .bottle { position: absolute; width: 230px; height: auto; }
+  .bottle-shadow { position: absolute; width: 300px; height: 40px; border-radius: 50%; background: radial-gradient(closest-side, rgba(40,40,30,.32), rgba(40,40,30,0)); }
+  .scard { position: absolute; top: 720px; height: 230px; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 18px 40px rgba(40,40,30,.08); }
+  .scard .glow { position: absolute; inset: 0; pointer-events: none; }
+  .scard .edge { position: absolute; inset: 0; border-radius: 6px; padding: 1.5px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+  .scard .body { position: absolute; inset: 0; padding: 30px 36px; }
+  .scard h4 { font-size: 20px; font-weight: 400; color: var(--muted); letter-spacing: .04em; }
+  .ring-row { display: flex; align-items: center; gap: 34px; margin-top: 18px; }
+  .ring-row .big { font-family: "Geist","Helvetica Neue",sans-serif; font-size: 96px; font-weight: 300; line-height: 1; color: var(--accent); }
+  .ring-row .big small { font-size: 40px; }
+  .bars { margin-top: 20px; display: grid; gap: 14px; }
+  .bar { display: grid; grid-template-columns: 150px 1fr 64px; align-items: center; gap: 16px; font-size: 22px; }
+  .bar .tr { height: 14px; background: #ECEAE6; border-radius: 7px; overflow: hidden; }
+  .bar .fl { height: 100%; background: var(--accent); border-radius: 7px; width: 0; }
+  .bar .v { font-family: "Geist","Helvetica Neue",sans-serif; font-weight: 400; text-align: right; }
+  .c-src { left: 120px; top: 1000px; font-size: 16px; color: var(--muted); }
+  .note { position: absolute; right: 28px; top: 24px; font-size: 14px; color: rgba(20,20,20,.38); letter-spacing: .04em; z-index: 9; }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+  <!-- A′ 开花封面：视频负责"发生"，分层负责"穿插"和定格后的镜头 -->
+  <section class="scene" id="V">
+    <canvas id="glVplate" width="1920" height="1080" style="position:absolute;left:0;top:0;width:1920px;height:1080px"></canvas>
+    <div id="V-vid" style="position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden"><video id="vidEl" muted playsinline preload="auto" style="position:absolute;left:0;top:0;width:1920px;height:2160px"></video></div>
+    <div class="layer" id="V-title">
+      <div class="abs a-sub" id="vKick" style="left:0;width:1920px;top:178px;text-align:center;font-size:24px;letter-spacing:.22em">BONDI WASH 中国品牌方案　·　祈飞团队 · 2026 年 11 月</div>
+      <div class="abs a-title" id="vTitle" style="left:0;width:1920px;top:222px;text-align:center;font-size:80px;letter-spacing:.06em"></div>
+    </div>
+    <canvas id="glVobj" width="1920" height="1080" style="position:absolute;left:0;top:0;width:1920px;height:1080px"></canvas>
+    <div class="layer" id="V-obj"><img class="abs" id="V-objimg" alt=""></div>
+    <div class="layer" id="V-call">
+      <div class="abs callout" id="vcall1" style="left:736px; top:640px"><i class="ln"></i><b>蓝桉与橙花</b>洗手液 500 ml</div>
+      <div class="abs callout" id="vcall2" style="left:1214px; top:640px"><i class="ln"></i><b>塔斯马尼亚胡椒与薰衣草</b>洗衣液 500 ml</div>
+    </div>
+    <div class="note">方向 A′ · 开花视频 + 分层穿插　｜　P01 封面（R 重播）</div>
+  </section>
+
+  <!-- A 景深舞台：封面 P01 -->
+  <section class="scene" id="A">
+    <canvas id="glA" width="1920" height="1080"></canvas>
+    <div class="layer" id="A-giant"><div class="abs giant" style="left:40px; top:560px">BONDI WASH</div></div>
+    <div class="layer" id="A-obj"><img class="abs" id="A-objimg" alt=""></div>
+    <div class="layer" id="A-call">
+      <div class="abs callout" id="call1" style="left:728px; top:640px"><i class="ln"></i><b>蓝桉与橙花</b>洗手液 500 ml</div>
+      <div class="abs callout" id="call2" style="left:1212px; top:640px"><i class="ln"></i><b>塔斯马尼亚胡椒与薰衣草</b>洗衣液 500 ml</div>
+    </div>
+    <div class="layer" id="A-title">
+      <div class="abs a-title" id="aTitle"></div>
+      <div class="abs a-sub" id="aSub">BONDI WASH 中国品牌方案　·　祈飞团队 · 2026 年 11 月</div>
+    </div>
+    <div class="layer" id="A-sprig"><img class="abs" id="sprigimg" alt="" style="left:-170px; top:640px; width:470px"></div>
+    <div class="note">方向 A · 景深舞台　｜　P01 封面</div>
+  </section>
+
+  <!-- B 横向长廊：P45 六个生活片段 -->
+  <section class="scene" id="B">
+    <div class="b-track" id="bTrack"></div>
+    <div class="b-dim" id="bDim"></div>
+    <div class="b-col" id="bCol">
+      <div class="kicker">第 3 章　品牌内核与表达体系</div>
+      <div class="b-title">同一套自然香氛，<br>六个生活片段</div>
+      <div class="b-subt">塔斯马尼亚胡椒、蓝桉、柠檬茶树，落进六个生活片段</div>
+      <div class="b-count" id="bCount">01<small>/ 06</small></div>
+    </div>
+    <div class="note">方向 B · 横向长廊　｜　P45 六个生活片段（场景画面取自本案底图，示意）</div>
+  </section>
+
+  <!-- C 立体数据：P12 -->
+  <section class="scene" id="C">
+    <div class="abs c-head">
+      <div class="kicker">第 1 章　【章节名】</div>
+      <div class="c-title">【数据页标题：一句话结论 + 核心数字】</div>
+    </div>
+    <div class="abs fig-wrap"><div class="fig" id="fig"></div></div>
+    <div class="abs fig-label" id="figLabel">【核心数字的口径说明】</div>
+    <div class="abs panel" id="panel">
+      <div class="inner" id="panelInner"></div>
+      <div class="frame"></div>
+      <div class="tag">【产品名 · 规格】</div>
+    </div>
+    <div class="bottle-shadow" id="bShadow" style="left:1186px; top:968px"></div>
+    <img class="bottle" id="bottle" alt="">
+    <div class="scard" id="sc1" style="left:120px; width:560px">
+      <div class="glow"></div><div class="edge"></div>
+      <div class="body"><h4>【卡片一标题】</h4>
+        <div class="ring-row">
+          <svg width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="52" fill="none" stroke="#ECEAE6" stroke-width="14"/><circle id="ring" cx="64" cy="64" r="52" fill="none" stroke="#2F3A34" stroke-width="14" stroke-linecap="round" transform="rotate(-90 64 64)" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+          <div><div class="big" id="pct">0<small>%</small></div><div style="font-size:22px;color:var(--muted);margin-top:6px">【占比口径】</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="scard" id="sc2" style="left:720px; width:500px">
+      <div class="glow"></div><div class="edge"></div>
+      <div class="body"><h4>【卡片二标题】</h4>
+        <div class="bars">
+          <div class="bar"><span>品牌甲</span><div class="tr"><div class="fl" data-v="30"></div></div><span class="v">30%</span></div>
+          <div class="bar"><span>品牌乙</span><div class="tr"><div class="fl" data-v="20"></div></div><span class="v">20%</span></div>
+          <div class="bar"><span>品牌丙</span><div class="tr"><div class="fl" data-v="10"></div></div><span class="v">10%</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="abs c-src">【来源与口径】</div>
+    <div class="note">方向 C · 立体数据</div>
+  </section>
+
+</div></div>
+
+<div id="hud">
+  <div class="tabs"><button data-s="0">A′ 开花封面</button><button data-s="1">A 景深舞台</button><button data-s="2">B 横向长廊</button><button data-s="3">C 立体数据</button></div>
+  <div id="dots"></div>
+  <span id="mouseflag">鼠标视差：开</span>
+  <span class="keys"><b>→ / 空格 / 点击</b> 下一步　<b>←</b> 上一步　<b>滚轮</b> 拖动镜头　<b>M</b> 鼠标视差　<b>R</b> 重播开花　<b>1–4</b> 切方向</span>
+</div>
+
+<!--ASSETS_TAG--><script src="assets.js"></script><!--/ASSETS_TAG-->
+<script>
+const ASSETS = window.ASSETS;
+if (!ASSETS) { document.body.innerHTML = '<p style="color:#fff;padding:40px;font:18px sans-serif">缺少 assets.js：先用 scripts/build_spatial_layers.py 生成图层，再按 references/spatial-motion-reserve.md 写入 window.ASSETS。</p>'; throw new Error("assets.js missing"); }
+if (ASSETS.geist) { const ff = new FontFace("Geist", `url(${ASSETS.geist})`, { weight: "100 900" }); ff.load().then(f => { document.fonts.add(f); kick && kick(); }); }
+const META = window.META;
+
+// ---------- 工具 ----------
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sm = t => t * t * (3 - 2 * t);
+const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1);       // p 在 [a,b] 内的 0–1 进度
+const easeOut = t => 1 - Math.pow(1 - t, 4);
+const easeInOut = t => t < .5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+// 关键帧插值：kf = [[p, {k:v}], ...]
+function kfAt(kf, p) {
+  if (p <= kf[0][0]) return kf[0][1];
+  for (let i = 0; i < kf.length - 1; i++) {
+    const [p0, a] = kf[i], [p1, b] = kf[i + 1];
+    if (p <= p1) { const t = sm((p - p0) / (p1 - p0)); const o = {}; for (const k in a) o[k] = lerp(a[k], b[k], t); return o; }
+  }
+  return kf[kf.length - 1][1];
+}
+
+// ---------- 舞台缩放 ----------
+const stage = $("stage"), vp = $("viewport");
+function fit() {
+  const r = vp.getBoundingClientRect();
+  const s = Math.min(r.width / 1920, r.height / 1080);
+  stage.style.transform = `translate(${(r.width - 1920 * s) / 2 + r.left}px, ${(r.height - 1080 * s) / 2 + r.top}px) scale(${s})`;
+  stage._s = s; stage._ox = (r.width - 1920 * s) / 2 + r.left; stage._oy = (r.height - 1080 * s) / 2 + r.top;
+}
+window.addEventListener("resize", fit); fit();
+
+// ---------- 鼠标（平滑） ----------
+const mouse = { x: 0, y: 0, tx: 0, ty: 0, sx: 960, sy: 540, on: true };
+window.addEventListener("mousemove", e => {
+  const s = stage._s;
+  mouse.sx = (e.clientX - stage._ox) / s; mouse.sy = (e.clientY - stage._oy) / s;
+  mouse.tx = clamp(mouse.sx / 960 - 1, -1, 1); mouse.ty = clamp(mouse.sy / 540 - 1, -1, 1);
+  kick();
+});
+
+// =====================================================================
+// 方向 A′：开花视频 + 逐帧遮罩穿插标题；播完定格，拆成深度层，讲者点击推近
+// =====================================================================
+const V = (() => {
+  const beats = 4; // 0 开花（播完定格）  1 推近洗手液  2 移到洗衣液  3 拉回全景
+  const KF = [
+    [0, { z: 1.0, cx: 960, cy: 540 }],
+    [1, { z: 1.45, cx: 640, cy: 720 }],
+    [2, { z: 1.45, cx: 1090, cy: 720 }],
+    [3, { z: 1.0, cx: 960, cy: 540 }],
+  ];
+  const panFor = (cam, d, m) => [(cam.cx - 960) * (0.55 + 0.9 * d) + m.x * 40 * d, (cam.cy - 540) * (0.55 + 0.9 * d) + m.y * 22 * d];
+  const zoomFor = (cam, d) => 1 + (cam.z - 1) * (0.5 + 1.0 * d);
+  const vid = $("vidEl");
+  const state = { phase: 1, playing: false };
+
+  // 视频：上半是彩色，下半是同一帧的物体遮罩
+  fetch(ASSETS.bloom).then(r => r.blob()).then(b => { vid.src = URL.createObjectURL(b); });
+  vid.addEventListener("ended", () => { toPhase2(); kick(); });
+
+  // --- 视频阶段：只画"物体"（彩色 × 遮罩），盖在标题上面 ---
+  const g1 = $("glVobj").getContext("webgl", { premultipliedAlpha: true, alpha: true });
+  const p1 = prog(g1, `precision mediump float; uniform sampler2D v; varying vec2 uv;
+    void main(){ vec3 c = texture2D(v, vec2(uv.x, uv.y*0.5)).rgb; float a = texture2D(v, vec2(uv.x, 0.5+uv.y*0.5)).r;
+      gl_FragColor = vec4(c*a, a); }`);
+  const t1 = g1.createTexture(); g1.bindTexture(g1.TEXTURE_2D, t1); texParams(g1);
+
+  // --- 定格阶段：空场底图按深度位移 ---
+  const g2 = $("glVplate").getContext("webgl", { premultipliedAlpha: false });
+  const p2 = prog(g2, `precision highp float; uniform sampler2D plate, depth; uniform vec2 camPan, mouse; uniform float camZ; varying vec2 uv;
+    vec2 res = vec2(1920.,1080.); vec2 c = vec2(960.,540.);
+    vec2 pan(float d){ return camPan*(0.55+0.9*d) + mouse*vec2(40.,22.)*d; }
+    float zm(float d){ return 1. + (camZ-1.)*(0.5+1.0*d); }
+    void main(){ vec2 S = vec2(uv.x, 1.-uv.y)*res;
+      float d = texture2D(depth, S/res).r; vec2 P = c + (S-c)/zm(d) + pan(d);
+      d = texture2D(depth, clamp(P/res,0.,1.)).r; P = c + (S-c)/zm(d) + pan(d);
+      d = texture2D(depth, clamp(P/res,0.,1.)).r; P = c + (S-c)/zm(d) + pan(d);
+      gl_FragColor = texture2D(plate, clamp(P/res,0.001,0.999)); }`, true);
+  let ready2 = 0;
+  [["plate", ASSETS.v_plate, 0], ["depth", ASSETS.v_depth, 1]].forEach(([n, src, u]) => {
+    const t = g2.createTexture(), im = new Image();
+    im.onload = () => { g2.useProgram(p2); g2.activeTexture(g2.TEXTURE0 + u); g2.bindTexture(g2.TEXTURE_2D, t); g2.texImage2D(g2.TEXTURE_2D, 0, g2.RGBA, g2.RGBA, g2.UNSIGNED_BYTE, im); texParams(g2); g2.uniform1i(g2.getUniformLocation(p2, n), u); ready2++; kick(); };
+    im.src = src;
+  });
+  function prog(gl, fsrc, flipY) {
+    const vs = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*.5+.5, ${flipY ? "p.y*.5+.5" : "0.5-p.y*.5"}); gl_Position = vec4(p,0.,1.); }`;
+    const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, fsrc)); gl.linkProgram(pr); gl.useProgram(pr);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const l = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+    return pr;
+  }
+  function texParams(gl) { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+
+  // 定格后的物体层（与视频最后一帧、同一张遮罩）
+  const objImg = $("V-objimg"); objImg.src = ASSETS.v_objects;
+  const [ox, oy, ow, oh] = META.v_objects;
+  Object.assign(objImg.style, { left: ox + "px", top: oy + "px", width: ow + "px", height: oh + "px" });
+  $("vTitle").innerHTML = [..."同一种自然香氛，不同的精致生活"].map(ch => `<span>${ch}</span>`).join("");
+  const chars = [...$("vTitle").querySelectorAll("span")];
+
+  function show(phase) {
+    const v1 = phase === 1;
+    $("V-vid").style.visibility = v1 ? "visible" : "hidden";
+    $("glVobj").style.visibility = v1 ? "visible" : "hidden";
+    $("glVplate").style.visibility = v1 ? "hidden" : "visible";
+    $("V-obj").style.visibility = v1 ? "hidden" : "visible";
+  }
+  function toPhase2() { state.phase = 2; state.playing = false; show(2); }
+  let token = 0;
+  function play() {
+    state.phase = 1; show(1); state.playing = true;
+    try { vid.currentTime = 0; } catch (e) {}
+    const my = ++token;
+    const go = () => { if (my === token) vid.play().catch(() => {}); };
+    vid.readyState >= 2 ? go() : vid.addEventListener("canplay", go, { once: true });
+    kick();
+  }
+  function textAt(t) {               // 标题时间线，单位：视频秒
+    $("vKick").style.opacity = easeOut(seg(t, 0.4, 1.2));
+    chars.forEach((s, i) => { const a0 = 0.7 + i * 0.07; const k = easeOut(seg(t, a0, a0 + 0.5)); s.style.opacity = k; s.style.filter = k > 0.999 ? "none" : `blur(${(1 - k) * 6}px)`; });
+  }
+  function render(p, m) {
+    if (state.phase === 1) {
+      if (vid.readyState >= 2) {
+        g1.useProgram(p1); g1.bindTexture(g1.TEXTURE_2D, t1);
+        g1.texImage2D(g1.TEXTURE_2D, 0, g1.RGBA, g1.RGBA, g1.UNSIGNED_BYTE, vid);
+        g1.viewport(0, 0, 1920, 1080); g1.clearColor(0, 0, 0, 0); g1.clear(g1.COLOR_BUFFER_BIT); g1.drawArrays(g1.TRIANGLE_STRIP, 0, 4);
+      }
+      textAt(vid.currentTime || 0);
+      for (const id of ["V-title"]) $(id).style.transform = "none";
+      $("V-title").style.opacity = 1; $("vcall1").style.opacity = 0; $("vcall2").style.opacity = 0;
+      return;
+    }
+    textAt(99);
+    const cam = kfAt(KF, clamp(p, 0, beats - 1));
+    if (ready2 === 2) {
+      g2.useProgram(p2); g2.uniform2f(g2.getUniformLocation(p2, "camPan"), cam.cx - 960, cam.cy - 540);
+      g2.uniform2f(g2.getUniformLocation(p2, "mouse"), m.x, m.y); g2.uniform1f(g2.getUniformLocation(p2, "camZ"), cam.z);
+      g2.viewport(0, 0, 1920, 1080); g2.drawArrays(g2.TRIANGLE_STRIP, 0, 4);
+    }
+    const place = (id, d) => { const [tx, ty] = panFor(cam, d, m); $(id).style.transform = `scale(${zoomFor(cam, d)}) translate(${-tx}px, ${-ty}px)`; };
+    place("V-title", 0.30); place("V-obj", 0.70); place("V-call", 0.70);
+    const away = seg(p, 0.1, 0.6) * (1 - seg(p, 2.4, 2.9));
+    $("V-title").style.opacity = 1 - away;
+    const c1 = seg(p, 0.55, 1.0) * (1 - seg(p, 1.2, 1.5)), c2 = seg(p, 1.55, 2.0) * (1 - seg(p, 2.2, 2.5));
+    for (const [id, t] of [["vcall1", c1], ["vcall2", c2]]) { const el = $(id); el.style.opacity = sm(clamp(t * 1.4 - .2, 0, 1)); el.querySelector(".ln").style.width = (easeOut(t) * 120) + "px"; }
+  }
+  return {
+    el: $("V"), beats, render, enterFrom: 0,
+    onEnter(atEnd) { if (atEnd) { vid.pause(); toPhase2(); } else play(); },
+    busy: () => state.playing,
+    intercept() { if (state.playing || state.phase === 1) { token++; vid.pause(); toPhase2(); kick(); return true; } return false; },   // 播放中点击 = 直接到定格
+    replay: play,
+    seekVideo(t) {
+      token++; state.phase = 1; show(1); state.playing = false; vid.pause();
+      const s = () => { vid.currentTime = t; vid.addEventListener("seeked", kick, { once: true }); };
+      vid.readyState >= 1 ? s() : vid.addEventListener("loadedmetadata", s, { once: true });
+    },
+  };
+})();
+
+// =====================================================================
+// 方向 A：景深舞台（2.5D 深度位移 + 分层视差 + 穿插大字）
+// =====================================================================
+const A = (() => {
+  const beats = 4; // 0 落定  1 推近洗手液  2 移到洗衣液  3 拉回全景
+  const KF = [
+    [-1, { z: 1.30, cx: 960, cy: 660, spr: 1.0 }],
+    [0,  { z: 1.03, cx: 960, cy: 540, spr: 0.0 }],
+    [1,  { z: 1.45, cx: 720, cy: 700, spr: 0.0 }],
+    [2,  { z: 1.45, cx: 1130, cy: 700, spr: 0.0 }],
+    [3,  { z: 1.03, cx: 960, cy: 540, spr: 0.0 }],
+  ];
+  // 每个深度 d 的平移量和缩放：近处动得多、放得多
+  const panFor = (cam, d, m) => [ (cam.cx - 960) * (0.55 + 0.9 * d) + m.x * 46 * d, (cam.cy - 540) * (0.55 + 0.9 * d) + m.y * 26 * d ];
+  const zoomFor = (cam, d) => 1 + (cam.z - 1) * (0.5 + 1.0 * d);
+
+  // WebGL
+  const cv = $("glA"); const gl = cv.getContext("webgl", { premultipliedAlpha: false, antialias: false });
+  const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+  const fs = `precision highp float;
+    uniform sampler2D plate, depth; uniform vec2 camPan, mouse; uniform float camZ;
+    vec2 res = vec2(1920.,1080.); vec2 c = vec2(960.,540.);
+    vec2 pan(float d){ return camPan*(0.55+0.9*d) + mouse*vec2(46.,26.)*d; }
+    float zm(float d){ return 1. + (camZ-1.)*(0.5+1.0*d); }
+    void main(){
+      vec2 S = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y);
+      float d = texture2D(depth, S/res).r;
+      vec2 P = c + (S-c)/zm(d) + pan(d);
+      d = texture2D(depth, clamp(P/res,0.,1.)).r;
+      P = c + (S-c)/zm(d) + pan(d);
+      d = texture2D(depth, clamp(P/res,0.,1.)).r;
+      P = c + (S-c)/zm(d) + pan(d);
+      gl_FragColor = texture2D(plate, clamp(P/res, 0.001, 0.999));
+    }`;
+  function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; }
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(pr, n);
+  let ready = 0;
+  function tex(unit, src, name) {
+    const t = gl.createTexture(); const im = new Image();
+    im.onload = () => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.uniform1i(U(name), unit); ready++; kick(); };
+    im.src = src;
+  }
+  tex(0, ASSETS.plate, "plate"); tex(1, ASSETS.depth, "depth");
+
+  // DOM 图层
+  const objImg = $("A-objimg");
+  objImg.src = ASSETS.l_objects; $("sprigimg").src = ASSETS.sprig;
+  const [ox, oy, ow, oh] = META.objects;
+  Object.assign(objImg.style, { left: ox + "px", top: oy + "px", width: ow + "px", height: oh + "px" });
+  const title = "同一种自然香氛，|不同的精致生活";
+  $("aTitle").innerHTML = title.split("|").map(l => [...l].map(ch => `<span>${ch}</span>`).join("")).join("<br>");
+  const chars = [...$("aTitle").querySelectorAll("span")];
+
+  // 远 → 近：墙 0.05（着色器）· 大字 0.30 · 层架上的物体 0.70 · 标注 0.70 · 前景蓝桉 1.35
+  const L = { giant: [$("A-giant"), 0.30], obj: [$("A-obj"), 0.70], call: [$("A-call"), 0.70], title: [$("A-title"), 0.12] };
+  function place(el, d, cam, m, extra = "") {
+    const [tx, ty] = panFor(cam, d, m); const z = zoomFor(cam, d);
+    el.style.transform = `scale(${z}) translate(${-tx}px, ${-ty}px) ${extra}`;
+  }
+  function render(p, m) {
+    const cam = kfAt(KF, p);
+    if (ready === 2) {
+      gl.uniform2f(U("camPan"), cam.cx - 960, cam.cy - 540); gl.uniform2f(U("mouse"), m.x, m.y); gl.uniform1f(U("camZ"), cam.z);
+      gl.viewport(0, 0, 1920, 1080); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    for (const k in L) place(L[k][0], L[k][1], cam, m);
+    // 大字：进场时从更深处滑入，之后只随镜头动
+    const gIn = easeOut(seg(p, -0.9, -0.1));
+    // 推近产品时标题退场、大字变淡
+    const away = Math.max(seg(p, 0.1, 0.6), 0) * (1 - seg(p, 2.4, 2.9));
+    L.giant[0].style.opacity = gIn * (1 - 0.65 * away);
+    // 标题逐字：模糊 6px → 0，透明度 0 → 1，落定（p=0）前全部到位
+    const n = chars.length;
+    chars.forEach((s, i) => { const a0 = -0.62 + i * (0.34 / n); const t = easeOut(seg(p, a0, a0 + 0.26)); s.style.opacity = t; s.style.filter = t > 0.999 ? "none" : `blur(${(1 - t) * 6}px)`; });
+    const sub = easeOut(seg(p, -0.3, -0.04)); $("aSub").style.opacity = sub;
+    $("A-title").style.opacity = 1 - away;
+    // 标注：线先画出来，再出字
+    const c1 = seg(p, 0.55, 1.0) * (1 - seg(p, 1.2, 1.5)), c2 = seg(p, 1.55, 2.0) * (1 - seg(p, 2.2, 2.5));
+    for (const [id, t] of [["call1", c1], ["call2", c2]]) { const el = $(id); el.style.opacity = sm(clamp(t * 1.4 - .2, 0, 1)); el.querySelector(".ln").style.width = (easeOut(t) * 120) + "px"; }
+    // 前景蓝桉：进场时贴着镜头掠过，落定后留在左下角、虚焦
+    const s = kfAt(KF, p).spr; const sp = $("A-sprig");
+    const [stx, sty] = panFor(cam, 1.35, m); const sz = zoomFor(cam, 1.35);
+    sp.style.transform = `scale(${sz * (1 + s * 0.9)}) translate(${-stx - s * 260}px, ${-sty + s * 120}px)`;
+    sp.style.filter = `blur(${7 + s * 10}px)`; sp.style.opacity = 0.92;
+  }
+  return { el: $("A"), beats, render, enterFrom: -1 };
+})();
+
+// =====================================================================
+// 方向 B：横向长廊（钉住标题 + 横移卡片 + 卡内反向视差 + 聚光）
+// =====================================================================
+const B = (() => {
+  const data = [
+    ["晨间浴室", "醒来的第一段香气", "蓝桉与橙花新版沐浴露（2028）", "s1"],
+    ["周末换洗", "床品和贴身衣物晒出来的味道", "塔斯马尼亚胡椒与薰衣草洗衣液 1 L", "s2"],
+    ["饭后厨房", "收拾完台面，厨房也是香的", "柠檬茶树与柑橘：台面喷雾 + 碗盘清洁液", "s3"],
+    ["进门的地板", "光脚走过的家", "塔斯马尼亚胡椒与薰衣草地面清洁液双瓶装", "s4"],
+    ["待客的洗手台", "客人问一句“这是什么香”", "蓝桉与橙花洗沐组合（2028）", "s5"],
+    ["送出去的礼物", "体面、有来处、不撞款", "节点礼盒", "s6"],
+  ];
+  const beats = 7; // 0–5 逐张，6 收拢总览
+  const track = $("bTrack");
+  const cards = data.map(([n, l, g, k], i) => {
+    const c = document.createElement("div"); c.className = "card";
+    c.innerHTML = `<div class="img" style="background-image:url(${ASSETS[k]})"></div><div class="shade"></div><div class="spot"></div>
+      <div class="cap"><b>${n}</b><span>${l}</span><em>${g}</em></div><div class="mini">${String(i + 1).padStart(2, "0")}　${n}</div>`;
+    track.appendChild(c); return c;
+  });
+  const W = 540, GAP = 64, X0 = 760;
+  function render(p, m) {
+    const g = clamp(p, -1, 5);                 // 长廊进度
+    const ov = easeInOut(seg(p, 5, 6));        // 收拢进度
+    const enter = easeOut(seg(p, -1, 0));
+    cards.forEach((c, i) => {
+      const dist = i - g;                       // 相对当前卡片的位置
+      const ad = Math.abs(dist);
+      // 长廊状态
+      let x = X0 + dist * (W + GAP) + (1 - enter) * 500;
+      let ry = clamp(dist, -1.5, 1.5) * -16 + m.x * -5 * (ad < .5 ? 1 : 0);
+      let tz = -Math.min(ad, 2) * 140;
+      let sc = 1, y = 180 + m.y * -8 * (ad < .5 ? 1 : 0), w = W, h = 720;
+      let bright = 1 - Math.min(ad, 1.6) * 0.12;
+      // 总览状态：六张一排
+      const ow = 262, oh = 349, ox = 120 + i * (ow + 22), oyy = 470;
+      x = lerp(x, ox, ov); y = lerp(y, oyy, ov); ry = lerp(ry, 0, ov); tz = lerp(tz, 0, ov);
+      sc = lerp(1, ow / W, ov); bright = lerp(bright, 1, ov);
+      c.style.transform = `translate3d(${x}px, ${y}px, ${tz}px) rotateY(${ry}deg) scale(${sc})`;
+      c.style.transformOrigin = "0 0";
+      c.style.filter = `brightness(${bright}) saturate(${lerp(1 - Math.min(ad, 1.6) * 0.35, 1, ov)})`;
+      const fadeSide = clamp(1 - Math.max(0, ad - 0.6) * 0.45, 0.35, 1);       // 两侧卡片淡化，不压暗
+      const opa = clamp(1.6 - Math.max(0, -dist) * 1.1, 0, 1) * fadeSide * enter;
+      c.style.opacity = lerp(opa, 1, ov);
+      c.style.zIndex = ov > 0.5 ? 200 : 100 - Math.round(ad * 10);
+      // 卡内画面反向移动，形成景深
+      c.querySelector(".img").style.transform = `translateX(${clamp(dist, -1.5, 1.5) * -48 + (ad < .5 ? m.x * -14 : 0)}px)`;
+      // 文案只在当前卡上出现
+      const capT = clamp(1 - ad * 1.6, 0, 1) * (1 - ov);
+      const cap = c.querySelector(".cap"); cap.style.opacity = capT; cap.style.transform = `translateY(${(1 - capT) * 14}px)`;
+      c.querySelector(".mini").style.opacity = ov; c.querySelector(".mini").style.transform = `scale(${1 / sc})`;
+      // 聚光：光斑跟着鼠标（在当前卡上）
+      let lx = 30, ly = 22;
+      if (ad < .5) { const r = c.getBoundingClientRect(); /* 用舞台坐标计算 */ lx = clamp(((mouse.sx - x) / W) * 100, -20, 120); ly = clamp(((mouse.sy - y) / 720) * 100, -20, 120); if (!mouse.on) { lx = 30; ly = 22; } }
+      c.querySelector(".spot").style.background = `radial-gradient(520px circle at ${lx}% ${ly}%, rgba(255,250,235,${0.55 * clamp(1 - ad * 2, 0, 1) * (1 - ov)}), rgba(255,255,255,0) 70%)`;
+    });
+    // 舞台聚光：当前卡以外压暗一点
+    const fx = X0 + W / 2, dimA = 0.05 * (1 - ov) * enter;
+    // 总览时标题栏的渐变底淡出，让第一张卡露出来
+    $("bCol").style.background = `linear-gradient(90deg, rgba(243,242,239,${1 - ov}) 78%, rgba(243,242,239,0))`;
+    $("bCol").style.zIndex = ov > 0.5 ? 1 : 5;
+    $("bDim").style.background = `radial-gradient(700px 560px at ${fx}px 540px, rgba(30,30,25,0) 55%, rgba(30,30,25,${dimA}) 100%)`;
+    const n = clamp(Math.round(g), 0, 5) + 1;
+    $("bCount").innerHTML = `${String(n).padStart(2, "0")}<small>/ 06</small>`;
+    $("bCount").style.opacity = 1 - ov;
+  }
+  return { el: $("B"), beats, render, enterFrom: -1 };
+})();
+
+// =====================================================================
+// 方向 C：立体数据（挤出大数字 + 破框产品 + 聚光卡片）
+// =====================================================================
+const C = (() => {
+  const beats = 4; // 0 产品破框  1 大数字  2 占比卡  3 品牌排序
+  const fig = $("fig"); const N = 12, STEP = 1.5;
+  for (let i = N; i >= 0; i--) {
+    const s = document.createElement("div"); s.className = "slab";
+    const k = i / N;
+    // 侧面用浅灰绿，像切开的一块材料，而不是黑色艺术字
+    s.style.color = i === 0 ? "#2F3A34" : `rgb(${Math.round(lerp(150, 118, k))},${Math.round(lerp(162, 130, k))},${Math.round(lerp(154, 122, k))})`;
+    s.style.transform = `translateZ(${-i * STEP}px)`;
+    if (i === 0) s.style.background = "linear-gradient(180deg,#3d4b43,#1f2823)", s.style.webkitBackgroundClip = "text", s.style.color = "transparent";
+    s.dataset.i = i; fig.appendChild(s);
+  }
+  const slabs = [...fig.children];
+  $("panelInner").style.backgroundImage = `url(${ASSETS.wall})`;
+  const bottle = $("bottle"); bottle.src = ASSETS.bottle;
+  const fls = [...document.querySelectorAll("#C .fl")];
+  function cardGlow(el, on, m) {
+    const r = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+    const lx = mouse.on ? clamp((mouse.sx - r.x) / r.w * 100, -30, 130) : 20, ly = mouse.on ? clamp((mouse.sy - r.y) / r.h * 100, -30, 130) : 0;
+    el.querySelector(".glow").style.background = `radial-gradient(380px circle at ${lx}% ${ly}%, rgba(169,180,172,${0.28 * on}), rgba(255,255,255,0) 70%)`;
+    el.querySelector(".edge").style.background = `radial-gradient(300px circle at ${lx}% ${ly}%, rgba(47,58,52,${0.9 * on}), rgba(47,58,52,${0.10 * on}) 70%)`;
+  }
+  function render(p, m) {
+    const e0 = easeOut(seg(p, -1, 0));
+    // 产品从画框里升起，瓶身上半截越出框线
+    const rise = easeOut(seg(p, -0.7, 0));
+    const tiltX = m.y * -4, tiltY = m.x * 6;
+    $("panel").style.transform = `perspective(1600px) rotateX(${tiltX * 0.6}deg) rotateY(${tiltY * 0.6}deg)`;
+    $("panel").style.opacity = e0;
+    // 瓶子站在画框前面：瓶底和左侧越出框线，影子落在框外地面上
+    const bx = 1222 + m.x * 18, by = 990 - 643 + (1 - rise) * 120 + m.y * 10;
+    bottle.style.left = bx + "px"; bottle.style.top = by + "px"; bottle.style.opacity = clamp(rise * 2, 0, 1);
+    bottle.style.transform = `perspective(1600px) rotateY(${tiltY}deg)`;
+    bottle.style.filter = `drop-shadow(${-m.x * 10 + 14}px 26px 26px rgba(40,40,30,.22))`;
+    $("bShadow").style.opacity = rise;
+    // 挤出大数字：数字滚动 + 厚度长出来
+    const f = easeOut(seg(p, 0.05, 0.95));
+    const lo = Math.round(lerp(0, 3, f)), hi = Math.round(lerp(0, 5, f));
+    const depthGrow = easeOut(seg(p, 0.2, 1.0));
+    slabs.forEach(s => { const i = +s.dataset.i; s.innerHTML = `¥${lo}–${hi}<span class="u">亿</span>`; s.style.transform = `translateZ(${-i * STEP * depthGrow}px)`; s.style.opacity = i === 0 ? 1 : depthGrow; });
+    fig.style.transform = `rotateY(${18 - 10 * f + m.x * 8}deg) rotateX(${6 + m.y * -5}deg)`;
+    fig.style.opacity = sm(seg(p, 0, 0.4));
+    $("figLabel").style.opacity = sm(seg(p, 0.5, 1));
+    // 卡片 1：占比
+    const c1 = easeOut(seg(p, 1.0, 1.9));
+    $("sc1").style.opacity = sm(seg(p, 1.0, 1.4)); $("sc1").style.transform = `translateY(${(1 - c1) * 40}px)`;
+    $("ring").style.strokeDashoffset = 326.7 * (1 - 0.6 * c1);
+    $("pct").innerHTML = `${Math.round(60 * c1)}<small>%</small>`;
+    // 卡片 2：品牌排序
+    const c2 = easeOut(seg(p, 2.0, 2.9));
+    $("sc2").style.opacity = sm(seg(p, 2.0, 2.4)); $("sc2").style.transform = `translateY(${(1 - c2) * 40}px)`;
+    fls.forEach((el, i) => { const t = easeOut(seg(p, 2.1 + i * 0.12, 2.8 + i * 0.12)); el.style.width = (t * el.dataset.v / 30 * 100) + "%"; });
+    // 聚光：讲到哪张卡，光就在哪张
+    const focus1 = seg(p, 1.2, 1.6) * (1 - seg(p, 2.2, 2.6)), focus2 = seg(p, 2.3, 2.7);
+    cardGlow($("sc1"), focus1, m); cardGlow($("sc2"), focus2, m);
+    $("sc1").style.filter = `brightness(${1 - 0.06 * focus2})`;
+  }
+  return { el: $("C"), beats, render, enterFrom: -1 };
+})();
+
+// =====================================================================
+// 控制：节拍、滚轮、切换方向
+// =====================================================================
+const SCENES = [V, A, B, C];
+let si = 0, p = -1, target = 0, tween = null;
+function setScene(i, atEnd = false) {
+  SCENES.forEach((s, k) => s.el.classList.toggle("on", k === i));
+  si = i; const S = SCENES[i];
+  p = atEnd ? S.beats - 1 : S.enterFrom; target = atEnd ? S.beats - 1 : 0; tween = null;
+  if (S.onEnter) S.onEnter(atEnd);
+  if (!atEnd && S.enterFrom < 0) animateTo(0, 1.6);
+  document.querySelectorAll("#hud .tabs button").forEach((b, k) => b.classList.toggle("on", k === i));
+  $("dots").innerHTML = Array.from({ length: S.beats }, () => "<i></i>").join("");
+  kick();
+}
+function animateTo(t, dur) {
+  const from = p, t0 = performance.now(); target = t;
+  tween = { from, to: t, t0, dur: dur * 1000 };
+  kick();
+}
+function next() {
+  const S = SCENES[si];
+  if (S.intercept && S.intercept()) return;
+  const cur = tween ? tween.to : Math.round(p);
+  if (cur < S.beats - 1) animateTo(cur + 1, 1.15);
+  else if (si < SCENES.length - 1) setScene(si + 1);
+}
+function prev() {
+  const cur = tween ? tween.to : Math.round(p);
+  if (cur > 0) animateTo(cur - 1, 1.0);
+  else if (si > 0) setScene(si - 1, true);
+}
+window.addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); prev(); }
+  else if (e.key === "m" || e.key === "M") { mouse.on = !mouse.on; $("mouseflag").textContent = "鼠标视差：" + (mouse.on ? "开" : "关"); kick(); }
+  else if (["1", "2", "3", "4"].includes(e.key)) setScene(+e.key - 1);
+  else if ((e.key === "r" || e.key === "R") && SCENES[si].replay) { p = 0; tween = null; SCENES[si].replay(); }
+});
+$("viewport").addEventListener("click", next);
+document.querySelectorAll("#hud .tabs button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); setScene(+b.dataset.s); }));
+let snapTimer = null;
+window.addEventListener("wheel", e => {
+  e.preventDefault();
+  const S = SCENES[si]; if (S.busy && S.busy()) return; tween = null;
+  const d =(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 0.0016;
+  p = clamp(p + d, 0, S.beats - 1); target = p; kick();
+  clearTimeout(snapTimer); snapTimer = setTimeout(() => animateTo(Math.round(p), 0.5), 380);
+}, { passive: false });
+
+// 只在有变化时渲染，没有空转动画
+let raf = 0;
+function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+function frame(now) {
+  raf = 0; let more = false;
+  if (tween) {
+    const t = clamp((now - tween.t0) / tween.dur, 0, 1);
+    p = lerp(tween.from, tween.to, easeInOut(t));
+    if (t < 1) more = true; else tween = null;
+  }
+  const tx = mouse.on ? mouse.tx : 0, ty = mouse.on ? mouse.ty : 0;
+  mouse.x += (tx - mouse.x) * 0.08; mouse.y += (ty - mouse.y) * 0.08;
+  if (Math.abs(tx - mouse.x) > 0.001 || Math.abs(ty - mouse.y) > 0.001) more = true;
+  SCENES[si].render(p, { x: mouse.x, y: mouse.y });
+  if (SCENES[si].busy && SCENES[si].busy()) more = true;     // 视频播放期间逐帧刷新
+  const dots = $("dots").children; const cur = Math.round(p);
+  for (let i = 0; i < dots.length; i++) dots[i].classList.toggle("on", i === cur);
+  if (more) kick();
+}
+// 冻帧：?s=0&p=1.5 直接渲染某一刻，便于截图检查
+const q = new URLSearchParams(location.search);
+if (q.has("s")) {
+  setScene(+q.get("s")); tween = null; p = +(q.get("p") || 0); mouse.on = q.get("m") === "1";
+  if (q.has("t") && SCENES[si].seekVideo) SCENES[si].seekVideo(+q.get("t"));          // ?s=0&t=3.5 冻在视频某一刻
+  else if (SCENES[si].intercept) SCENES[si].intercept();                                // ?s=0&p=1 直接看定格后的镜头
+  kick();
+}
+else setScene(0);
+</script>
+</body>
+</html>
