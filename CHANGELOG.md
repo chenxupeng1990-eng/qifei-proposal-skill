@@ -2,6 +2,7 @@
 
 ## 未发布（0.3.3 待改清单）
 
+- 新增丑 PPT 升维重塑 Lite 工作流（`task_mode = deck_makeover`，`references/deck-makeover-workflow.md`、`references/makeover-visual-taste-and-carriers.md`）与「会动的 PPTX」导出闭环：新增 `scripts/ingest_ugly_pptx.py`（原稿全量拆包与事实/数字/资产登记）、`scripts/makeover_plan.py`（8 道叙事/载体/三不护栏/`visual_tier` 门禁与一键编译母稿及校准表）、`scripts/check_palette_taste.py`（HSL 反 AI 廉价配色 5 禁令、纯文字退化、高阅读负荷、共享底图与强视觉页硬贴产品图自动审计）、`scripts/makeover_compare.py`（Before/After 并排对照板）以及 `scripts/export_animated_pptx.py`（1080p 合成动效 MP4 原生嵌入 + 终帧 poster 兜底 + 标准 OOXML 自动播放校验）；同步在 `references/presenter-html-and-motion.md` 第 7 节补齐「会动的 PPTX」与视频文字安全区锁底规范，新增 `tests/test_deck_makeover.py`（全量 265 项测试通过）。
 - 新增储备动效「空间分层」（`references/spatial-motion-reserve.md`）：Owner 要空间感、立体感时可选的四种做法——开花视频加逐帧遮罩穿插标题、景深舞台、横向长廊、立体数据；写清分工（视频负责"发生"，分层负责穿插和讲者控制的镜头）、空场底图与同一支撑面规则、字体和冻帧检查。`presenter-html-and-motion.md` 第 4.4 节加入口。配套 `scripts/build_spatial_layers.py`（`still` 拆空场底图/物体层/深度图，`video` 输出彩色加遮罩的上下叠放视频；可选依赖 numpy、opencv-python、Pillow，`video` 另需 ffmpeg），参考实现 `assets/spatial-motion/reference-demo.html`（案例数据已去除）。跨平台：图片按字节读取再解码，Windows 中文路径可用；子进程输出按 UTF-8 解码；旧控制台打印中文不报错；页面字体补 Windows / Linux 中文回退。新增 `tests/test_spatial_layers.py`（含中文路径回归）。
 - 新增新手图文导览 `assets/guide/onboarding.html`（单文件、中英双语）：8 个阶段各自写清 Agent 做什么、Owner 拍板什么，界面按真实工作台、设计评审和讲解台绘制，视觉示例为真实生图（虚构品牌）。`SKILL.md` 增加“第一次使用”：没有项目或用户问怎么用时，先讲 8 步，再打开导览。README 中英文加入口。
 - 新增动效示范案例 `references/motion-worked-example.md`：一份 73 页真实提案里，Owner 逐页判断要不要动、动成什么样、为什么挪页或否掉；写《动效配置单》前先读，学判断，不照抄做法。

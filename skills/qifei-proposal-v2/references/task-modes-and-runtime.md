@@ -9,6 +9,7 @@
 | `full_deck` | 0–1完整长提案或完整演示 | 完整策略、全稿审查、内容冻结、视觉方向、校准、讲稿与导出 | 无 |
 | `inherited_module` | 向已有受控PPT增加或替换模块 | 模块目标、上下游策略接口、确认稿、页面路由、视觉QA | 继承父项目冻结内容与设计；不重做全稿红队和视觉方向 |
 | `standalone_module` | 独立的单页或2–8页内容模块 | 轻量简报、模块判断、页面链、视觉基线、页面QA | 不要求完整目录、全稿红队或全案讲稿 |
+| `deck_makeover` | 把已有丑 PPTX/PDF 抽取核心、重塑叙述框架与情绪曲线并升维成高级感成品 | 原稿全量拆包登记（防长上下文崩塌）、叙事与情绪曲线门禁、数字锚点零丢失、连页防撞版、视觉原型定调与 P0 布局 QA | 不重做 0-1 市场红队与飞书母稿；规则见 [deck-makeover-workflow.md](deck-makeover-workflow.md) |
 
 模块在内容冻结前必须填写 `strategy_input`、`module_claim`、`strategy_output`，并登记稳定 `slide_id`。模块模式不是跳过内容判断。
 

@@ -23,7 +23,7 @@
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
     },
-    "task_mode": {"enum": ["full_deck", "inherited_module", "standalone_module"]},
+    "task_mode": {"enum": ["full_deck", "inherited_module", "standalone_module", "deck_makeover"]},
     "task_nature": {"enum": ["persuasive", "visual_showcase"]},
     "deliverable_level": {"enum": ["content", "slides", "export"]},
     "deliverable_format": {"enum": ["pptx_pdf", "presenter_html", "both"]},
@@ -121,7 +121,8 @@
     "final_check": {"type": "object"},
     "presenter_html": {"$ref": "#/$defs/presenterHtml"},
     "term_guard": {"type": ["object", "null"]},
-    "financial_model": {"type": ["object", "null"]}
+    "financial_model": {"type": ["object", "null"]},
+    "makeover": {"$ref": "#/$defs/makeover"}
   },
   "additionalProperties": false,
   "$defs": {
@@ -296,6 +297,23 @@
         "scope": {"type": "string", "minLength": 1},
         "reason": {"type": "string"},
         "reopened_by": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "makeover": {
+      "type": ["object", "null"],
+      "properties": {
+        "source_file": {"type": ["string", "null"]},
+        "source_sha256": {"type": ["string", "null"]},
+        "source_slide_count": {"type": ["integer", "null"]},
+        "copy_policy": {"enum": ["editorial_upgrade", "strict_copy"]},
+        "inventory_path": {"type": ["string", "null"]},
+        "diagnosis_path": {"type": ["string", "null"]},
+        "narrative_plan_path": {"type": ["string", "null"]},
+        "restored_draft_path": {"type": ["string", "null"]},
+        "custom_visual_direction": {"type": ["string", "null"]},
+        "compare_report_path": {"type": ["string", "null"]},
+        "asset_counts": {"type": "object"}
       },
       "additionalProperties": false
     }

@@ -6,7 +6,8 @@
 
 ## 必须读取
 
-- [../references/task-modes-and-runtime.md](../references/task-modes-and-runtime.md)：先确认任务是完整提案、继承模块还是独立模块，并向用户声明当前环境的交付边界；再按 1.1 节问用户要“强逻辑叙述”还是“视觉表现力”，给出建议和理由，由用户选定。
+- [../references/task-modes-and-runtime.md](../references/task-modes-and-runtime.md)：先确认任务是完整提案、继承模块、独立模块还是旧稿升维重塑（`deck_makeover`），并向用户声明当前环境的交付边界；再按 1.1 节问用户要“强逻辑叙述”还是“视觉表现力”，给出建议和理由，由用户选定。
+- 若用户直接提供一份已有 `.pptx` / `.pdf` 要求重塑变高级感，先初始化 `--task-mode deck_makeover` 并读取 [../references/deck-makeover-workflow.md](../references/deck-makeover-workflow.md)，第一步即运行 `scripts/ingest_ugly_pptx.py` 将文字、表格、备注、产品图与 Logo 全部落盘登记，防止长上下文崩溃。
 - [../references/knowledge-policy.md](../references/knowledge-policy.md)：资料权威、版本或保密边界发生判断时。
 - [../references/company-base.md](../references/company-base.md)：需要公司能力与案例时。
 - `references/company-facts.json`：需要数字、履历、案例成绩时。
