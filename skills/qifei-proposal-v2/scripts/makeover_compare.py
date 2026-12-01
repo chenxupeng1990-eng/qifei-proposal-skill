@@ -31,13 +31,15 @@ def render_before_fallback_card(src_data: dict) -> str:
         for i in issues
     )
     body_preview = "".join(f'<p style="margin:4px 0;font-size:12px;color:#555;">• {html.escape(b[:85])}</p>' for b in body[:5])
+    if not body_preview:
+        body_preview = '<p style="color:#888;font-size:12px;">（原稿无正文段落）</p>'
     return (
         f'<div style="aspect-ratio:16/9;background:#ECECEC;border:2px dashed #BDBDBD;border-radius:6px;'
         f'padding:16px;overflow:hidden;display:flex;flex-direction:column;gap:8px;">'
         f'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">'
         f'<strong style="font-size:14px;color:#333;">原稿 {html.escape(src_data.get("source_slide_id", ""))}：{title}</strong>'
         f'<div style="display:flex;gap:4px;flex-wrap:wrap;">{issue_tags}</div></div>'
-        f'<div style="flex:1;overflow:hidden;">{body_preview or "<p style=\"color:#888;font-size:12px;\">（原稿无正文段落）</p>"}</div>'
+        f'<div style="flex:1;overflow:hidden;">{body_preview}</div>'
         f'<div style="font-size:11px;color:#777;">字数：{src_data.get("char_count", 0)}｜表格/图：{len(src_data.get("table_ids") or [])}｜图资产：{len(src_data.get("asset_ids") or [])}</div>'
         f'</div>'
     )
