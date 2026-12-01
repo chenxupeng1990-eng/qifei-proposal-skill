@@ -19,9 +19,16 @@ import re
 import sys
 import zipfile
 
-from lxml import etree
-from pptx import Presentation
-from pptx.util import Inches
+try:
+    from lxml import etree
+    from pptx import Presentation
+    from pptx.util import Inches
+except ImportError as exc:  # pragma: no cover - exercised only without optional deps
+    sys.stderr.write(
+        f"export_animated_pptx.py needs python-pptx (which brings lxml): {exc}\n"
+        "Install: python -m pip install python-pptx\n"
+    )
+    raise SystemExit(2)
 
 NS_P = "http://schemas.openxmlformats.org/presentationml/2006/main"
 NS_A = "http://schemas.openxmlformats.org/drawingml/2006/main"
@@ -212,6 +219,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True, help="Output .pptx file path")
     ap.add_argument("--verify", action="store_true", help="Re-open output PPTX and verify OOXML autoplay nodes")
     args = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
 
     stats = build_animated_pptx(
         png_dir=pathlib.Path(args.png_dir),

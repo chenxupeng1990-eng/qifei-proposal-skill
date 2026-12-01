@@ -68,6 +68,9 @@ def render_after_fallback_card(slide: dict, tokens: dict) -> str:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):  # Windows 旧控制台打印中文不报错
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True, help="Proposal project directory")
     parser.add_argument("--after-dir", default="exports/png", help="Directory containing after-makeover PNGs (P01.png...)")

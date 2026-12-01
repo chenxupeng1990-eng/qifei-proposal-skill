@@ -141,6 +141,7 @@ Owner 要"空间感 / 立体感"时，配置单里可以选用储备方案，具
    - PowerPoint 原生 `p:timing` 动画无法做出复杂 SVG 曲线几何同步攀爬、桑基丝带分流与建筑光棱焦散，且跨 Mac/Win/WPS 字体极易跑版；
    - 通过无头浏览器确定性调用 `window.__qifeiMotion.freezeAt(t)` 按 24fps 输出（纯矢量页直推 `ffmpeg`；含底层 AI 视频页输出 1920×1080 透明 RGBA 矢量叠加帧与原视频逐帧 Alpha 合成，结尾多补 6 帧静止终帧），可 100% 像素级还原 HTML 讲解台质感，且体积轻巧（单条矢量页 ~150–450 KB，单条 6s 视频合成页 ~1.5–2.2 MB）。
 2. **标准打包与 OOXML 自动播放校验**：
+   - 需要 `python -m pip install python-pptx`；WPS 已实测翻页自动播放，PowerPoint 与 Keynote 交付前各放映一次确认。
    ```bash
    python3 scripts/export_animated_pptx.py \
      --png-dir exports/png \

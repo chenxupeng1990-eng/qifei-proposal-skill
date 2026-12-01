@@ -17,12 +17,17 @@ Subcommands:
             8. Cross-page cognitive progression (belief_shift / next_tension on content slides)
   compile   Emit content/draft/proposal-draft.md, AGENTS.md, deck/deck-spec.json,
             content/chapters/*.md, content/speaker-notes.md, narrative-plan.md,
-            and evidence/calibration-production-check.md template
+            and evidence/calibration-production-check.md template.
+            Re-running compile never overwrites a generated file that was edited
+            since the last compile (tracked in evidence/makeover/compile-manifest.json):
+            the fresh version is written beside it as <name>.compiled<ext>.
+            AGENTS.md keeps everything outside its makeover block. --force overwrites.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -114,6 +119,76 @@ HOLLOW_DECORATION_RE = re.compile(
 
 def load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+MANIFEST_PATH = Path("evidence") / "makeover" / "compile-manifest.json"
+AGENTS_BEGIN = "<!-- makeover:begin（由 makeover_plan.py compile 生成，块内勿手改） -->"
+AGENTS_END = "<!-- makeover:end -->"
+
+
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+class ProtectedWriter:
+    """Write compiled files without clobbering edits made since the previous compile."""
+
+    def __init__(self, project: Path, force: bool) -> None:
+        self.project = project
+        self.force = force
+        path = project / MANIFEST_PATH
+        self.manifest: dict[str, str] = load_json(path) if path.is_file() else {}
+        self.kept: list[str] = []
+
+    def _key(self, path: Path) -> str:
+        return path.resolve().relative_to(self.project.resolve()).as_posix()
+
+    def untouched(self, path: Path, current: str) -> bool:
+        return self.force or self.manifest.get(self._key(path)) == _digest(current)
+
+    def write(self, path: Path, text: str) -> bool:
+        """Return True when the target now holds the fresh text."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_file():
+            current = path.read_text(encoding="utf-8")
+            if current == text:
+                self.manifest[self._key(path)] = _digest(text)
+                return True
+            if not self.untouched(path, current):
+                side = path.with_name(f"{path.stem}.compiled{path.suffix}")
+                side.write_text(text, encoding="utf-8")
+                self.kept.append(f"{self._key(path)} → {self._key(side)}")
+                return False
+        path.write_text(text, encoding="utf-8")
+        self.manifest[self._key(path)] = _digest(text)
+        return True
+
+    def write_agents_block(self, path: Path, block: str) -> None:
+        """Replace only the makeover block in AGENTS.md; template rules outside it stay."""
+        wrapped = f"{AGENTS_BEGIN}\n{block.rstrip()}\n{AGENTS_END}"
+        key = self._key(path) + "#makeover"
+        current = path.read_text(encoding="utf-8") if path.is_file() else ""
+        if "{{REQUIRED_AT_PROJECT_AGENTS:" in current and AGENTS_BEGIN not in current:
+            # 还是 init 生成的未填模板：升维模式由本次编译生成项目规则，直接替换
+            current = ""
+        start, end = current.find(AGENTS_BEGIN), current.find(AGENTS_END)
+        if start >= 0 and end > start:
+            old = current[start:end + len(AGENTS_END)]
+            if old != wrapped and not (self.force or self.manifest.get(key) == _digest(old)):
+                side = path.with_name("AGENTS.makeover.compiled.md")
+                side.write_text(wrapped + "\n", encoding="utf-8")
+                self.kept.append(f"{self._key(path)}（makeover 块） → {self._key(side)}")
+                return
+            new = current[:start] + wrapped + current[end + len(AGENTS_END):]
+        else:
+            new = (current.rstrip() + "\n\n" if current.strip() else "") + wrapped + "\n"
+        path.write_text(new, encoding="utf-8")
+        self.manifest[key] = _digest(wrapped)
+
+    def save(self) -> None:
+        path = self.project / MANIFEST_PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(self.manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def scaffold_plan(project: Path, out_path: Path) -> int:
@@ -498,8 +573,9 @@ def render_calibration_check_seed(slides: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def compile_plan(project: Path, plan_path: Path) -> int:
+def compile_plan(project: Path, plan_path: Path, force: bool = False) -> int:
     plan = load_json(plan_path)
+    writer = ProtectedWriter(project, force)
     errors = validate_plan_data(project, plan)
     if errors:
         print("Cannot compile: narrative plan failed validation:")
@@ -579,8 +655,8 @@ def compile_plan(project: Path, plan_path: Path) -> int:
 
     # Write deck/deck-spec.json
     deck_spec_path = project / "deck" / "deck-spec.json"
-    deck_spec_path.parent.mkdir(parents=True, exist_ok=True)
-    deck_spec_path.write_text(
+    writer.write(
+        deck_spec_path,
         json.dumps(
             {
                 "schema_version": "2.0",
@@ -592,13 +668,18 @@ def compile_plan(project: Path, plan_path: Path) -> int:
             indent=2,
         )
         + "\n",
-        encoding="utf-8",
     )
 
     # Write per-chapter markdown under content/chapters/
     chapters_dir = project / "content" / "chapters"
     chapters_dir.mkdir(parents=True, exist_ok=True)
     state_chapters = []
+    prior_state_path = project / "project-state.json"
+    prior_chapters = {
+        str(c.get("chapter_id")): c
+        for c in ((load_json(prior_state_path).get("chapters") or []) if prior_state_path.is_file() else [])
+        if isinstance(c, dict)
+    }
     for ch_id in chapters_order:
         ch_slides = chapters_slides[ch_id]
         ch_title = ch_slides[0].get("chapter_title") or ch_id
@@ -624,8 +705,10 @@ def compile_plan(project: Path, plan_path: Path) -> int:
             if s.get("asset_ids"):
                 ch_lines.append(f"- 绑定资产：{', '.join(s['asset_ids'])}")
             ch_lines.append("")
-        ch_file.write_text("\n".join(ch_lines), encoding="utf-8")
-        state_chapters.append({
+        before = ch_file.read_text(encoding="utf-8") if ch_file.is_file() else None
+        fresh = writer.write(ch_file, "\n".join(ch_lines))
+        after = ch_file.read_text(encoding="utf-8")
+        record = {
             "chapter_id": ch_id,
             "source_path": ch_file.relative_to(project).as_posix(),
             "manuscript_confirmed": False,
@@ -634,15 +717,19 @@ def compile_plan(project: Path, plan_path: Path) -> int:
             "design_loop_passed": False,
             "design_loop_report": None,
             "design_loop_record_id": None,
-        })
+        }
+        # 章节正文没变（或手改稿被保留）时，沿用已有的确认与设计闭环记录
+        prior = prior_chapters.get(ch_id)
+        if prior and (before == after or not fresh) and prior.get("slides") == record["slides"]:
+            record.update({k: prior[k] for k in record if k in prior and k not in ("chapter_id", "source_path", "slides")})
+        state_chapters.append(record)
 
     # Write content/speaker-notes.md, narrative-plan.md & calibration check seed
     notes_path = project / "content" / "speaker-notes.md"
-    notes_path.parent.mkdir(parents=True, exist_ok=True)
-    notes_path.write_text("\n".join(notes_lines), encoding="utf-8")
+    writer.write(notes_path, "\n".join(notes_lines))
 
     md_plan_path = plan_path.with_suffix(".md")
-    md_plan_path.write_text(render_emotion_markdown(plan), encoding="utf-8")
+    writer.write(md_plan_path, render_emotion_markdown(plan))
 
     cal_check_path = project / "evidence" / "calibration-production-check.md"
     cal_check_path.parent.mkdir(parents=True, exist_ok=True)
@@ -692,12 +779,11 @@ def compile_plan(project: Path, plan_path: Path) -> int:
                 draft_lines.append(f"- **已登记表格/数据**：{', '.join(s['table_ids'])}")
             draft_lines.append("")
     draft_path = project / "content" / "draft" / "proposal-draft.md"
-    draft_path.parent.mkdir(parents=True, exist_ok=True)
-    draft_path.write_text("\n".join(draft_lines), encoding="utf-8")
+    writer.write(draft_path, "\n".join(draft_lines))
 
     # Generate project-specific AGENTS.md anchoring narrative, carriers, anti-AI-slop rules & assets
     agents_lines = [
-        f"# {proj_name}｜项目规则与执行锚点（Lite Makeover v2）",
+        f"## {proj_name}｜升维重塑执行锚点（Lite Makeover v2）",
         "",
         f"- **项目 ID**：`{state.get('project_id', project.name)}`",
         f"- **Proposal Owner**：{state.get('proposal_owner', '')}",
@@ -705,20 +791,20 @@ def compile_plan(project: Path, plan_path: Path) -> int:
         f"- **原稿总账**：`evidence/source-inventory.json`（{inv['counts']['slides']} 页 / {inv['counts']['images']} 图 / {inv['counts']['tables_and_charts']} 表 / {inv['counts']['fact_anchors']} 数字锚点）",
         f"- **结构化还原母稿**：`content/draft/proposal-draft.md`",
         "",
-        "## 1. 叙事主轴与目标决策",
+        "### 1. 叙事主轴与目标决策",
         "",
         f"- **总核心论点**：{plan['core_thesis']}",
         f"- **目标决策动作**：{plan['target_audience_action']}",
         f"- **叙事主弧线**：{plan.get('narrative_arc', '')}",
         "",
-        "## 2. 防长上下文崩塌、配色反 AI 感与最佳载体铁律",
+        "### 2. 防长上下文崩塌、配色反 AI 感与最佳载体铁律",
         "",
         "- 读取原稿内容时只按需打开单页 `evidence/makeover/slides/Sxx.json`，严禁把整份原稿全文一次性塞进对话。",
         "- 产品包装、Logo 与硬数字以 `evidence/source-inventory.json` 已登记的 `SRC-IMG-*` / `SRC-TBL-*` / `SRC-FACT-*` 为唯一真源，严禁篡改或凭空重画。",
         "- **严禁套用预设固定风格模板**，也**严禁使用黑底+蓝青×亮橙/发光线条的 AI 廉价配色**：坚持单一克制实体颜料强调色 + 浅底编辑呼吸与深色高潮节奏反差，出图前必须跑 `scripts/check_palette_taste.py`。",
         "- **先匹配表达对象选最佳载体，再动工视觉**：数据走比例图表、场景走真实实景/分镜、流程/机制走空间路径与架构图、执行物走真实工作件样张；不同内容页不共用同一张通用氛围底图。",
         "",
-        "## 3. 情绪曲线与逐页载体清单",
+        "### 3. 情绪曲线与逐页载体清单",
         "",
     ]
     for s in slides:
@@ -726,7 +812,8 @@ def compile_plan(project: Path, plan_path: Path) -> int:
             f"- `{s['slide_id']}`（`{s['slide_key']}` / {s.get('chapter_id', 'CH01')}）：{s['claim']} "
             f"[表达 `{s['expression_object']}` ｜ 载体 `{s['best_carrier']}` ｜ 情绪 `{s['emotion_role']}` {s['emotion_intensity']}/5]"
         )
-    (project / "AGENTS.md").write_text("\n".join(agents_lines) + "\n", encoding="utf-8")
+    writer.write_agents_block(project / "AGENTS.md", "\n".join(agents_lines))
+    writer.save()
 
     # Register in project-state.json
     if state_path.is_file():
@@ -737,6 +824,10 @@ def compile_plan(project: Path, plan_path: Path) -> int:
         state["chapters"] = state_chapters
         state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    if writer.kept:
+        print("Kept edited files (fresh output written beside them; rerun with --force to overwrite):")
+        for item in writer.kept:
+            print(f"- {item}")
     print(
         f"Compiled narrative & carrier plan: {len(deck_slides)} slide(s), {len(chapters_order)} chapter(s) "
         f"→ proposal-draft.md, AGENTS.md, deck-spec.json, calibration-production-check.md & speaker-notes.md"
@@ -755,10 +846,15 @@ def parse_args() -> argparse.Namespace:
             default="content/makeover/narrative-plan.json",
             help="Narrative plan JSON path (project-relative or absolute)",
         )
+        if name == "compile":
+            p.add_argument("--force", action="store_true", help="Overwrite generated files even if edited since the last compile")
     return parser.parse_args()
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):  # Windows 旧控制台打印中文不报错
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     args = parse_args()
     project = Path(args.project).expanduser().resolve()
     plan_path = Path(args.plan)
@@ -783,7 +879,7 @@ def main() -> int:
         if not plan_path.is_file():
             print(f"ERROR: narrative plan not found: {plan_path}", file=sys.stderr)
             return 1
-        return compile_plan(project, plan_path)
+        return compile_plan(project, plan_path, force=args.force)
     return 2
 
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import struct
@@ -18,6 +19,8 @@ os.environ["QIFEI_MEMORY_HOME"] = tempfile.mkdtemp(prefix="qifei-memory-makeover
 
 from check_palette_taste import audit_tokens  # noqa: E402
 from validate_project import validate_project  # noqa: E402
+
+HAVE_PPTX = all(importlib.util.find_spec(m) for m in ("pptx", "lxml", "PIL"))
 
 
 def make_png(w: int, h: int, rgb: tuple[int, int, int], alpha: bool = False) -> bytes:
@@ -39,6 +42,7 @@ def run_cmd(cmd: list[str]) -> subprocess.CompletedProcess[str]:
         encoding="utf-8",
         errors="replace",
         check=False,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
     )
 
 
@@ -97,6 +101,7 @@ def create_ugly_pptx(out_path: Path, assets_dir: Path) -> None:
 
 
 class DeckMakeoverTests(unittest.TestCase):
+    @unittest.skipUnless(HAVE_PPTX, "测试夹具用 python-pptx 生成原稿")
     def test_full_deck_makeover_pipeline_and_carrier_gates(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -233,6 +238,23 @@ class DeckMakeoverTests(unittest.TestCase):
             self.assertIn("check_palette_taste.py", agents_text)
             self.assertIn("先匹配表达对象选最佳载体", agents_text)
 
+            # 5b. Recompile must not clobber hand edits: draft kept, fresh copy beside it; AGENTS.md template rules kept
+            draft = project / "content" / "draft" / "proposal-draft.md"
+            draft.write_text(draft.read_text(encoding="utf-8") + "\nOwner 手改的一句。\n", encoding="utf-8")
+            agents = project / "AGENTS.md"
+            agents.write_text("Owner 自己加的项目规则。\n" + agents.read_text(encoding="utf-8"), encoding="utf-8")
+            again = run_cmd([sys.executable, str(SCRIPTS / "makeover_plan.py"), "compile", "--project", str(project)])
+            self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+            self.assertIn("Owner 手改的一句。", draft.read_text(encoding="utf-8"))
+            self.assertTrue((project / "content" / "draft" / "proposal-draft.compiled.md").is_file())
+            agents_again = agents.read_text(encoding="utf-8")
+            self.assertIn("Owner 自己加的项目规则。", agents_again)
+            self.assertEqual(agents_again.count("<!-- makeover:begin"), 1)
+            forced = run_cmd([sys.executable, str(SCRIPTS / "makeover_plan.py"), "compile", "--project", str(project), "--force"])
+            self.assertEqual(forced.returncode, 0, forced.stdout + forced.stderr)
+            self.assertNotIn("Owner 手改的一句。", draft.read_text(encoding="utf-8"))
+            (project / "content" / "draft" / "proposal-draft.compiled.md").unlink()
+
             # 6. Write brief, DESIGN.md, and restrained editorial light-paper design-tokens.json -> palette audit PASS!
             (project / "content" / "proposal-brief.md").write_text(
                 "# AURORA Makeover Brief\n表达方式：强逻辑叙述\n目标受众：管理层与投资评审\n",
@@ -320,6 +342,13 @@ class DeckMakeoverTests(unittest.TestCase):
                 0,
             )
             self.assertEqual(validate_project(project), [])
+
+            # 静态 PPTX/PDF 交付时，升维模式同样要过独立视觉评审
+            state_path = project / "project-state.json"
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            state["deliverable_format"] = "pptx_pdf"
+            state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+            self.assertTrue(any(e.startswith("visual_review") for e in validate_project(project)))
 
     def test_palette_taste_blocks_ai_slop_and_allows_editorial_or_official_override(self) -> None:
         # 1. Classic AI blue/teal + orange/copper lines on dark background -> MUST FAIL
@@ -414,6 +443,7 @@ class DeckMakeoverTests(unittest.TestCase):
         rep_ov = audit_tokens(brand_override_tokens)
         self.assertTrue(rep_ov["passed"], rep_ov)
 
+    @unittest.skipUnless(HAVE_PPTX, "测试夹具用 python-pptx 生成原稿")
     def test_narrative_plan_blocks_silent_slide_or_fact_drops(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -467,6 +497,7 @@ class DeckMakeoverTests(unittest.TestCase):
             self.assertIn("Source slide traceability gap", res.stdout)
             self.assertIn("Unaccounted numeric fact anchors", res.stdout)
 
+    @unittest.skipUnless(HAVE_PPTX, "需要 python-pptx（含 lxml）和 Pillow")
     def test_export_animated_pptx_ooxml_autoplay(self) -> None:
         from PIL import Image
         with tempfile.TemporaryDirectory() as tmp:

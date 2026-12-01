@@ -471,6 +471,9 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):  # Windows 旧控制台打印中文不报错
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     args = parse_args()
     project = Path(args.project).expanduser().resolve()
     source = Path(args.source).expanduser().resolve()

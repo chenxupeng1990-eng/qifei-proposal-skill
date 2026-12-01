@@ -345,6 +345,9 @@ def audit_tokens(tokens: dict, html_files: list[Path] | None = None) -> dict:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):  # Windows 旧控制台打印中文不报错
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True, help="Proposal project directory")
     parser.add_argument(

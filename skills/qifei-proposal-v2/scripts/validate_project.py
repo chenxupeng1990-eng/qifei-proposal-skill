@@ -1288,7 +1288,7 @@ def validate_project(project: Path) -> list[str]:
 
     if phase_index >= PHASES.index("speaker_notes") and task_mode != "inherited_module":
         has_visual_review = bool((state.get("visual_review") or {}).get("report_path"))
-        if (not presenter_only_export and not makeover_mode) or has_visual_review:
+        if not presenter_only_export or has_visual_review:
             errors.extend(validate_visual_review(project, state))
     if phase == "export":
         if deliverable_format == "presenter_html":
