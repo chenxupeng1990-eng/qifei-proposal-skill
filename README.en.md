@@ -16,7 +16,7 @@
 <p align="center">
   <img alt="Version" src="https://img.shields.io/badge/version-0.3.2-ff5f4d?style=flat-square">
   <img alt="HTML Motion Stage" src="https://img.shields.io/badge/HTML_Presenter-Dual--Screen_%26_Motion-c89d4a?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-244%20passing-1f8b4c?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-265%20passing-1f8b4c?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square">
   <img alt="Node" src="https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square">
   <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-111827?style=flat-square">
@@ -25,6 +25,7 @@
 
 <p align="center">
   <a href="#showcase">Showcase Video</a> &nbsp;·&nbsp;
+  <a href="#makeover-lite">Deck Makeover (Lite)</a> &nbsp;·&nbsp;
   <a href="#overview">Overview</a> &nbsp;·&nbsp;
   <a href="#presenter">Offline HTML Presenter</a> &nbsp;·&nbsp;
   <a href="#whats-new">Core Studios</a> &nbsp;·&nbsp;
@@ -79,6 +80,38 @@ https://github.com/user-attachments/assets/967b7514-1410-44d5-ad18-003d6258f496
 80 seconds · 1080p · [Download the original 80s flow MP4](docs/readme-assets/intro-github.mp4)
 
 </details>
+
+---
+
+<a id="makeover-lite"></a>
+
+## Already Have an Ugly Deck? Elevate It with the Lite Route Instead of Starting Over
+
+The full workflow starts from an idea; **Lite starts from an existing `.pptx` / `.pdf`**—the substance is already there, it is just cluttered, dated, or not ready for the room.
+
+`task_mode = deck_makeover` (see [`references/deck-makeover-workflow.md`](skills/qifei-proposal-v2/references/deck-makeover-workflow.md)) is V2's built-in fast track: **full source unpacking → visual & logic diagnosis → 4–6 targeted gap questions → narrative, emotional arc & best-carrier restructuring → bespoke visual system → gated production QA → speaker notes, motion & export**. It skips 0-to-1 market research and broad discovery interviews, never aesthetic or argumentation gates; once project `AGENTS.md` is locked, production runs at 100% parity with the full system.
+
+<p align="center">
+  <img src="docs/readme-assets/makeover-before-after.webp" alt="Lite deck makeover before and after: cover, closed loop, alpine hero hammer, and native product fusion" width="100%">
+</p>
+<p align="center">
+  <sub>Before vs. after on the same source deck (visual reference only). Not a single fact dropped, not a single number altered—only the expression elevated.</sub>
+</p>
+
+**Three hard guardrails—breaching any one rejects the page for rework:**
+
+- **Zero core-information loss**: 100% of numeric anchors, native chart data, official platform icons, and workflow nodes are indexed and traced (`scripts/ingest_ugly_pptx.py` + `scripts/makeover_plan.py`)—never silently trimmed just to look "clean".
+- **Preserve the original visual logic**: stepped timelines, dual-track closed loops, and multi-tier architectures are recognised first and elevated into bespoke diagrams—never flattened into rows of plain text cards.
+- **Lower reading pressure**: on-screen word density and scan friction must stay visibly lower than the source deck; text-only regressions are hard-blocked by script.
+
+**Anti-AI-slop taste and visual elevation are enforced in code, not slogans:**
+
+- [`scripts/check_palette_taste.py`](skills/qifei-proposal-v2/scripts/check_palette_taste.py) audits palettes and rendered HTML at both calibration and batch QA—blocking teal-orange clash lines, neon glows, and pill-badge clutter, enforcing a **60-30-10 single physical-pigment accent**, and flagging boxed product cutouts pasted onto empty hero stages (hero visual pages must natively fuse official product references under unified light).
+- Zero preset skins: three distinct visual directions are built from scratch around brand DNA, material physics, and room lighting, rendered on real representative slides for the Owner to pick, and paced across **T1 gallery / T2 editorial infographics / T3 showstopper hero hammers (20%–25%)**. **Taste stays with the human; scripts simply keep cheapness out.**
+
+**Full-parity deliverables**: single-file offline dual-screen HTML presenter, static PDF / PPTX, plus an optional 1080p auto-play **"Living PPTX"** ([`scripts/export_animated_pptx.py`](skills/qifei-proposal-v2/scripts/export_animated_pptx.py), compatible with PowerPoint, Keynote, and WPS).
+
+> **Lower barrier to entry**: without long-horizon 0-to-1 strategy synthesis, Lite leans on unpacking, diagnosis, and targeted questions—demanding noticeably less model headroom than the full workflow. When a draft deck already exists, it is the fastest on-ramp into Proposal Skill V2.
 
 ---
 

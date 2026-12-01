@@ -16,7 +16,7 @@
 <p align="center">
   <img alt="Version" src="https://img.shields.io/badge/version-0.3.2-ff5f4d?style=flat-square">
   <img alt="HTML Motion Stage" src="https://img.shields.io/badge/HTML_Presenter-Dual--Screen_%26_Motion-c89d4a?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-244%20passing-1f8b4c?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-265%20passing-1f8b4c?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square">
   <img alt="Node" src="https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square">
   <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-111827?style=flat-square">
@@ -25,6 +25,7 @@
 
 <p align="center">
   <a href="#showcase">演示视频</a> &nbsp;·&nbsp;
+  <a href="#makeover-lite">丑 PPT 升维</a> &nbsp;·&nbsp;
   <a href="#overview">它是什么</a> &nbsp;·&nbsp;
   <a href="#presenter">离线 HTML 讲解台</a> &nbsp;·&nbsp;
   <a href="#whats-new">核心工作台</a> &nbsp;·&nbsp;
@@ -79,6 +80,38 @@ https://github.com/user-attachments/assets/967b7514-1410-44d5-ad18-003d6258f496
 80 秒 · 1080p · [下载流程演示 MP4 原文件](docs/readme-assets/intro-github.mp4)
 
 </details>
+
+---
+
+<a id="makeover-lite"></a>
+
+## 已有一份丑 PPT？用 Lite 路线升维，不必从零重做
+
+完整版是从一个想法开始做提案；**Lite 是从一份已有的 `.pptx` / `.pdf` 开始**——内容已经有了，只是丑、乱、拿不出手。
+
+`task_mode = deck_makeover`（详见 [`references/deck-makeover-workflow.md`](skills/qifei-proposal-v2/references/deck-makeover-workflow.md)）是 v2 内置的加速路线：**全量拆包原稿 → 体检诊断 → 只问原稿里缺失或冲突的 4–6 个关键问题 → 还原母稿并重塑叙事、情绪曲线与每页的最佳呈现载体 → 定制视觉系统 → 批量出图验收 → 讲稿、动效与导出**。它跳过的是 0–1 阶段的市场调研和泛泛访谈，不跳过任何一道审美与表达门禁；从项目 `AGENTS.md` 固化之后，100% 对齐完整版的生产标准。
+
+<p align="center">
+  <img src="docs/readme-assets/makeover-before-after.webp" alt="Lite 升维前后对比：封面、全链路、雪山视觉锤与护肤品原生融合" width="100%">
+</p>
+<p align="center">
+  <sub>同一份原稿的前后对比（视觉参考）。内容一个字没丢，数字一个没改——变的只有表达。</sub>
+</p>
+
+**三条硬护栏，任何一条失守即判定改坏、退回重写：**
+
+- **不丢核心信息**：100% 硬数字锚点、原生图表底层数据、真实平台图标与业务流节点，全部登记追溯（`scripts/ingest_ugly_pptx.py` + `scripts/makeover_plan.py`），不为「排版干净」静默删除。
+- **不脱离原视觉逻辑**：原稿的阶梯时间轴、双轨资金流闭环、三层赋能架构先被识别，再升维成高定图解——严禁降维成一排纯文字卡片。
+- **不增加阅读压力**：改造后单页上屏字数与扫描阻力必须显著低于原稿，纯文字退化页会被脚本硬拦截。
+
+**反 AI 廉价感与视觉突破，是写进脚本的门禁，不是口号：**
+
+- [`scripts/check_palette_taste.py`](skills/qifei-proposal-v2/scripts/check_palette_taste.py) 在校准与批量出图两道关口审计配色与画面——禁止蓝橙撞色线条、霓虹发光与胶囊标签堆砌，全案执行 **60-30-10 单一实体颜料强调色**，同时拦截强视觉页在空底图上硬贴产品方框图（强视觉页须带原素材参考图一次性同光融合生图）。
+- 视觉方向不套任何预设皮肤，而是按品牌基因、行业材质与演讲光环境从零定义 3 套方向、真渲染代表页由 Owner 拍板，并按 **T1 展陈 / T2 编辑信息图 / T3 颠覆级视觉锤（20%–25%）** 拉开整套节奏。**审美仍然交给人，脚本只负责拦住廉价感。**
+
+**交付与完整版同级**：离线双屏动效讲解台 HTML、静态 PDF / PPTX，外加可选的 1080p 翻页自动播放**「会动的 PPTX」**（[`scripts/export_animated_pptx.py`](skills/qifei-proposal-v2/scripts/export_animated_pptx.py)，兼容 PowerPoint / Keynote / WPS）。
+
+> **门槛更低**：Lite 不做长程 0–1 推演，前期以拆包、诊断与定向提问为主，对模型能力的要求明显低于完整版；已有一份现成稿件时，这是进入 Proposal Skill V2 体系最快的路径。
 
 ---
 
