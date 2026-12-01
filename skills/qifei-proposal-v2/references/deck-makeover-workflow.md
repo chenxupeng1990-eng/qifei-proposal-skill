@@ -9,6 +9,8 @@
 
 ## 完整 8 步 Lite 路线图（对齐原版表达与视觉门禁）
 
+对用户讲时合并成 6 步（与图文导览一致）：① 交原稿、拆包体检（表中 1）② 补问 4–6 个问题（2）③ 重塑叙事与母稿，Owner 确认（3、4）④ 视觉方向，Owner 选择（5）⑤ 母版校准，Owner 批准（6）⑥ 出页、对照与交付，Owner 放行（7、8）。
+
 | 阶段 | 动作 | 核心产物 | 与 0-1 重提案的提速差异 & 对齐门禁 |
 |---|---|---|---|
 | **1. 拆包登记** | `ingest_ugly_pptx.py` 全量拆包源 `.pptx`/`.pdf` | `evidence/source-inventory.json`、`evidence/makeover/slides/S*.json`、`inputs/brand-official/SRC-IMG-*`、`assets/source/SRC-IMG-*`、`evidence/makeover-diagnosis.md` | 一秒落盘全部文本/表格/图/Logo/备注/数字锚点，**防长上下文必崩** |

@@ -6,8 +6,10 @@
 
 ## 必须读取
 
-- [../references/task-modes-and-runtime.md](../references/task-modes-and-runtime.md)：先确认任务是完整提案、继承模块、独立模块还是旧稿升维重塑（`deck_makeover`），并向用户声明当前环境的交付边界；再按 1.1 节问用户要“强逻辑叙述”还是“视觉表现力”，给出建议和理由，由用户选定。
-- 若用户直接提供一份已有 `.pptx` / `.pdf` 要求重塑变高级感，先初始化 `--task-mode deck_makeover` 并读取 [../references/deck-makeover-workflow.md](../references/deck-makeover-workflow.md)，第一步即运行 `scripts/ingest_ugly_pptx.py` 将文字、表格、备注、产品图与 Logo 全部落盘登记，防止长上下文崩溃。
+- [../references/task-modes-and-runtime.md](../references/task-modes-and-runtime.md)：第一问按 1.0 节分路线——从零做，还是优化已有 PPT / PDF；用户的话已经说明的不再追问。
+- **优化已有稿（Lite）**：初始化 `--task-mode deck_makeover` 并读取 [../references/deck-makeover-workflow.md](../references/deck-makeover-workflow.md)，第一步即运行 `scripts/ingest_ugly_pptx.py` 将文字、表格、备注、产品图与 Logo 全部落盘登记，防止长上下文崩溃；Grill Me 只问原稿里缺失或冲突的 4–6 个问题。
+- **从零做**：确认是完整提案、继承模块还是独立模块。
+- 两条路线都要向用户声明当前环境的交付边界，并按 1.1 节问用户要“强逻辑叙述”还是“视觉表现力”，给出建议和理由，由用户选定（Lite 路线可以按原稿的性质给建议）。
 - [../references/knowledge-policy.md](../references/knowledge-policy.md)：资料权威、版本或保密边界发生判断时。
 - [../references/company-base.md](../references/company-base.md)：需要公司能力与案例时。
 - `references/company-facts.json`：需要数字、履历、案例成绩时。
@@ -17,7 +19,7 @@
 
 ## 必须产出
 
-- `task_mode`、`task_nature`（用户选定的表达方式）、`deliverable_level` 与运行能力报告。
+- 路线（从零做 / 优化已有稿）、`task_mode`、`task_nature`（用户选定的表达方式）、`deliverable_level` 与运行能力报告。
 - 资料登记与缺口。
 - Grill Me 决策记录。
 - 按需生成的Visualize确认视图及其对应决策结论。

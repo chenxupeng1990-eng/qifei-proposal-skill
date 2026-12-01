@@ -9,7 +9,7 @@ V1 `$qifei-proposal` 已弃用并从仓库移除，一律使用 V2。V2 沿用 V
 
 ## 第一次使用
 
-用户没有项目或问怎么用时，先用几句话讲清 8 步和需要 Owner 拍板的 5 步，再打开图文导览 [assets/guide/onboarding.html](assets/guide/onboarding.html)，然后开始第 1 步。
+用户没有项目或问怎么用时，先问从零做一份还是优化已有 PPT / PDF（见 runtime 说明 1.0 节）：从零做走 8 步、5 步拍板；已有稿走 Lite 6 步、4 步拍板。讲清路线，再打开图文导览 [assets/guide/onboarding.html](assets/guide/onboarding.html)，开始第 1 步。
 
 ## 永久规则
 
