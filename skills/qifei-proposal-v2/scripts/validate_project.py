@@ -77,6 +77,20 @@ MODULE_GATES = {
     ],
 }
 
+MAKEOVER_GATES = {
+    "requirements": ["materials_scope"],
+    "strategy": ["materials_scope", "brief_grill", "proposal_brief"],
+    "project_agents": ["materials_scope", "brief_grill", "proposal_brief", "outline"],
+    "content_frozen": ["materials_scope", "brief_grill", "proposal_brief", "outline", "project_agents", "content_freeze"],
+    "visual_direction": ["content_freeze"],
+    "design_system": ["content_freeze", "visual_direction"],
+    "generation": ["content_freeze", "visual_direction", "design"],
+    "review": ["content_freeze", "visual_direction", "design"],
+    "speaker_notes": ["content_freeze", "visual_direction", "design", "final_page_order"],
+    "qa": ["content_freeze", "visual_direction", "design", "final_page_order"],
+    "export": ["content_freeze", "visual_direction", "design", "final_page_order", "final_assembly"],
+}
+
 BRAND_SOURCE_SUFFIXES = {".ai", ".eps", ".jpg", ".jpeg", ".key", ".pdf", ".png", ".ppt", ".pptx", ".svg", ".webp"}
 IMAGE2_DRAFT_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 DEFAULT_DESIGN_SAMPLE_TYPES = (
@@ -569,6 +583,54 @@ def validate_visual_review(project: Path, state: dict) -> list[str]:
     return errors
 
 
+def validate_makeover_state(project: Path, state: dict, phase_index: int) -> list[str]:
+    """Enforce deck_makeover asset registration, narrative restructuring, emotion curve, and theme gates."""
+    errors: list[str] = []
+    mk = state.get("makeover") if isinstance(state.get("makeover"), dict) else {}
+
+    if phase_index >= PHASES.index("requirements"):
+        inv_path, inv_err = registered_project_file(project, mk.get("inventory_path"), "evidence")
+        if inv_err:
+            errors.append(
+                f"makeover.inventory_path: {inv_err}; run scripts/ingest_ugly_pptx.py first to register all source assets"
+            )
+        _, diag_err = registered_project_file(project, mk.get("diagnosis_path"), "evidence")
+        if diag_err:
+            errors.append(f"makeover.diagnosis_path: {diag_err}")
+        if inv_path and not str(mk.get("source_sha256") or "").strip():
+            errors.append("makeover.source_sha256 is required after source ingestion")
+
+    if phase_index >= PHASES.index("content_frozen"):
+        plan_path, plan_err = registered_project_file(project, mk.get("narrative_plan_path"), "content")
+        if plan_err:
+            errors.append(
+                f"makeover.narrative_plan_path: {plan_err}; run scripts/makeover_plan.py validate & compile"
+            )
+        elif plan_path:
+            try:
+                from makeover_plan import validate_plan_data  # noqa: PLC0415
+
+                plan = load_json(plan_path)
+                for p_err in validate_plan_data(project, plan):
+                    errors.append(f"makeover narrative_plan: {p_err}")
+            except Exception as exc:
+                errors.append(f"makeover narrative_plan check failed: {exc}")
+        _, draft_err = registered_project_file(project, mk.get("restored_draft_path"), "content")
+        if draft_err:
+            errors.append(f"makeover.restored_draft_path: {draft_err}; run scripts/makeover_plan.py compile")
+
+    if phase_index >= PHASES.index("design_system"):
+        design_path = project / "DESIGN.md"
+        if not design_path.is_file():
+            errors.append("DESIGN.md is required after custom visual direction confirmation")
+        else:
+            errors.extend(design_content_errors(design_path.read_text(encoding="utf-8")))
+        if not (project / "deck" / "design-tokens.json").is_file():
+            errors.append("deck/design-tokens.json is required in design_system")
+
+    return errors
+
+
 def validate_presenter_export(project: Path, state: dict) -> list[str]:
     """Validate an offline HTML presenter deck as a first-class export closeout path."""
     errors: list[str] = []
@@ -865,12 +927,18 @@ def validate_project(project: Path) -> list[str]:
     task_mode = str(state.get("task_mode") or "full_deck").strip()
     full_deck = task_mode == "full_deck"
     module_mode = task_mode in {"inherited_module", "standalone_module"}
+    makeover_mode = task_mode == "deck_makeover"
     owner = str(state.get("proposal_owner") or "").strip()
     if not owner:
         errors.append("project-state.json is missing proposal_owner")
 
     approvals = state.get("approvals") if isinstance(state.get("approvals"), dict) else {}
-    required_gates = list(GATES.get(phase, []) if full_deck else MODULE_GATES.get(phase, []))
+    if full_deck:
+        required_gates = list(GATES.get(phase, []))
+    elif makeover_mode:
+        required_gates = list(MAKEOVER_GATES.get(phase, []))
+    else:
+        required_gates = list(MODULE_GATES.get(phase, []))
     if task_mode == "standalone_module" and PHASES.index(phase) >= PHASES.index("generation"):
         required_gates.extend(("visual_direction", "design"))
     for gate in required_gates:
@@ -880,6 +948,8 @@ def validate_project(project: Path) -> list[str]:
             errors.append(f"Approval {gate} was recorded by {approvals[gate].get('by')!r}; only the Proposal Owner ({owner}) approves gates")
 
     phase_index = PHASES.index(phase)
+    if makeover_mode:
+        errors.extend(validate_makeover_state(project, state, phase_index))
     if phase_index >= PHASES.index("strategy"):
         brief_path = project / "content" / "proposal-brief.md"
         if not brief_path.is_file():
@@ -990,10 +1060,15 @@ def validate_project(project: Path) -> list[str]:
             for thread in design_review.open_calibration_threads(project):
                 errors.append(f"design calibration sample {thread['slide']} has an open design comment {thread['id']}; resolve it before approving")
     if phase_index >= PHASES.index("generation"):
-        for relative in ("deck/deck-spec.json", "deck/slide-contracts.json", "deck/design-tokens.json"):
-            if not (project / relative).is_file():
-                errors.append(f"Generation requires {relative}")
-        errors.extend(validate_production_plan(project, state))
+        if makeover_mode:
+            for relative in ("deck/deck-spec.json", "deck/design-tokens.json"):
+                if not (project / relative).is_file():
+                    errors.append(f"Generation requires {relative}")
+        else:
+            for relative in ("deck/deck-spec.json", "deck/slide-contracts.json", "deck/design-tokens.json"):
+                if not (project / relative).is_file():
+                    errors.append(f"Generation requires {relative}")
+            errors.extend(validate_production_plan(project, state))
 
     if full_deck and phase_index >= PHASES.index("visual_direction"):
         brand_visual = state.get("brand_visual") if isinstance(state.get("brand_visual"), dict) else {}
@@ -1151,7 +1226,7 @@ def validate_project(project: Path) -> list[str]:
                 if str(report.get("review_agent_id") or "").strip() != review_agent_id:
                     errors.append("full_redteam review_agent_id must match its report")
 
-    if phase_index >= PHASES.index("qa"):
+    if not makeover_mode and phase_index >= PHASES.index("qa"):
         for index, chapter in enumerate(chapters, start=1):
             chapter_id = chapter.get("chapter_id") or f"chapter-{index}"
             if chapter.get("design_loop_passed") is not True:

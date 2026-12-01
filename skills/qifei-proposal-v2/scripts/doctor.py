@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 
-TASK_MODES = ("full_deck", "inherited_module", "standalone_module")
+TASK_MODES = ("full_deck", "inherited_module", "standalone_module", "deck_makeover")
 
 
 def env_true(name: str) -> bool:

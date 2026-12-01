@@ -46,9 +46,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--project-id", help="Stable project id; generated when omitted")
     parser.add_argument(
         "--task-mode",
-        choices=("full_deck", "inherited_module", "standalone_module"),
+        choices=("full_deck", "inherited_module", "standalone_module", "deck_makeover"),
         default="full_deck",
-        help="Governance scope for a full deck or a bounded content module",
+        help="Governance scope: full_deck, inherited_module, standalone_module, or deck_makeover (ugly PPT upgrade)",
     )
     parser.add_argument(
         "--task-nature",
@@ -161,7 +161,9 @@ def main() -> int:
         (target / relative).mkdir(parents=True, exist_ok=True)
 
     project_id = args.project_id or f"qfp-{uuid.uuid4().hex[:10]}"
-    deliverable_level = args.deliverable_level or ("export" if args.task_mode == "full_deck" else "slides")
+    deliverable_level = args.deliverable_level or (
+        "export" if args.task_mode in ("full_deck", "deck_makeover") else "slides"
+    )
     if args.task_mode == "inherited_module":
         content_authority = "inherit_parent"
     else:
@@ -177,8 +179,16 @@ def main() -> int:
         "CONTENT_AUTHORITY": content_authority,
     }
     created = copy_templates(target, values, args.adopt_existing)
-    if args.task_mode != "full_deck":
+    if args.task_mode in ("inherited_module", "standalone_module"):
         created.extend(overlay_module_templates(target, values, set(created)))
+    if args.task_mode == "deck_makeover":
+        for mk_dir in (
+            "evidence/makeover/slides",
+            "evidence/makeover/tables",
+            "evidence/makeover/before",
+            "content/makeover",
+        ):
+            (target / mk_dir).mkdir(parents=True, exist_ok=True)
     state_path = target / "project-state.json"
     state = json.loads(state_path.read_text(encoding="utf-8"))
     state.update({
@@ -218,7 +228,7 @@ def main() -> int:
         if not draft_file.exists():
             draft_file.parent.mkdir(parents=True, exist_ok=True)
             draft_file.write_text(f"<title>{args.name}</title>\n\n", encoding="utf-8")
-    if args.task_mode != "full_deck":
+    if args.task_mode in ("inherited_module", "standalone_module"):
         state["module_context"] = {
             "module_id": project_id,
             "parent_project_id": parent_state.get("project_id") if parent_state else None,
@@ -228,6 +238,8 @@ def main() -> int:
             "module_claim": None,
             "strategy_output": None,
         }
+    if args.task_mode == "deck_makeover":
+        state["makeover"] = None
     if parent_state:
         state["content_freeze_id"] = parent_state["content_freeze_id"]
         state["design_version"] = parent_state["design_version"]

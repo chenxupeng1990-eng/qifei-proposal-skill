@@ -130,3 +130,27 @@ Owner 要"空间感 / 立体感"时，配置单里可以选用储备方案，具
    - 跨页检查：离开动效页后相邻静态页零残留、零鼠标拦截；
    - 双屏演示联调：打开「双屏演示」，验证讲者端翻页、切语言、重播、黑屏与大屏窗口同步；
    - 兜底测试：点击「沉浸动效: 关」后全案 100% 退回纯净静态稿。
+
+---
+
+## 7. 导出「会动的 PPTX」（1080p 合成视频原生嵌入 + 自动播放）
+
+当客户或会场强制要求交付 `.pptx` 文件，且 Owner 希望在 PowerPoint / Keynote / WPS 全屏放映时**一翻页就自动播放高定动效并停在清晰终帧**，按以下规范执行（与原静态 `.pptx` 并行交付，不覆盖静态版）：
+
+1. **优先采用「1080p 确定性合成 MP4 原生嵌入」而非 PowerPoint 原生动画**：
+   - PowerPoint 原生 `p:timing` 动画无法做出复杂 SVG 曲线几何同步攀爬、桑基丝带分流与建筑光棱焦散，且跨 Mac/Win/WPS 字体极易跑版；
+   - 通过无头浏览器确定性调用 `window.__qifeiMotion.freezeAt(t)` 按 24fps 输出（纯矢量页直推 `ffmpeg`；含底层 AI 视频页输出 1920×1080 透明 RGBA 矢量叠加帧与原视频逐帧 Alpha 合成，结尾多补 6 帧静止终帧），可 100% 像素级还原 HTML 讲解台质感，且体积轻巧（单条矢量页 ~150–450 KB，单条 6s 视频合成页 ~1.5–2.2 MB）。
+2. **标准打包与 OOXML 自动播放校验**：
+   - 需要 `python -m pip install python-pptx`；WPS 已实测翻页自动播放，PowerPoint 与 Keynote 交付前各放映一次确认。
+   ```bash
+   python3 scripts/export_animated_pptx.py \
+     --png-dir exports/png \
+     --videos-dir assets/motion/pptx_videos \
+     --notes content/speaker-notes.md \
+     --out exports/<项目名>_Animated.pptx \
+     --verify
+   ```
+   - 每页动效视频必须将**最终静态定稿 PNG（`exports/png/PXX.png`）**设为 `poster_frame_image`，保证缩略图栏、打印预览与非放映态零黑屏；
+   - 自动写入标准 ECMA-376 `<p:timing>`（`cmd="playFrom(0.0)"` + `showWhenStopped="1"` + `mute="1"`），`--verify` 校验嵌入 MP4 数量与自动播放触发页数 100% 一致后方可交付。
+3. **文字安全区锁底技巧（防视频暗影吞字）**：
+   - 若 AI 视频在中后段阴影向文字区蔓延导致可读性下降，在 12 帧联络表抽检发现后，应优先沿画面物理建筑折角线/分界线对文字安全区做第 0 帧平滑羽化锁底，既保留非文字区的完整动态光影，又确保矢量文字全程高反差锐利。
