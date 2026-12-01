@@ -100,7 +100,7 @@ class StudioAuthorityAcceptance(unittest.TestCase):
         self.port = free_port()
         self.server = subprocess.Popen(
             [sys.executable, str(SCRIPTS / "draft_studio.py"), "serve", str(p), "--port", str(self.port)],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"}
         )
         self.base = f"http://127.0.0.1:{self.port}"
         for _ in range(50):
@@ -202,7 +202,7 @@ class StudioAuthorityAcceptance(unittest.TestCase):
         # Re-registering is allowed for anyone, but the edit reopens C1 and fingerprints still disagree
         # if someone flips the flag back by hand instead of having the Owner confirm.
         result = subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), "register", str(self.project)],
-                                capture_output=True, text=True, check=False)
+                                capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         state = self.state()
         self.assertFalse(state["chapters"][0]["manuscript_confirmed"])
@@ -242,7 +242,7 @@ class StudioAuthorityAcceptance(unittest.TestCase):
         draft = self.project / "content" / "draft" / "proposal-draft.md"
         draft.write_text(draft.read_text(encoding="utf-8").replace("**本章回答：**", "本章回答:", 1), encoding="utf-8")
         result = subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), "register", str(self.project)],
-                                capture_output=True, text=True, check=False)
+                                capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(all(c["manuscript_confirmed"] for c in self.state()["chapters"]))
         errors = validate_project(self.project)
@@ -286,7 +286,7 @@ class InitDefaultsTests(unittest.TestCase):
             project = Path(tmp) / "p"
             result = subprocess.run([sys.executable, str(SCRIPTS / "init_project.py"), "--project", str(project),
                                      "--name", "示例项目", "--owner", "Owner", "--task-mode", "full_deck"],
-                                    capture_output=True, text=True, check=False)
+                                    capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             self.assertEqual(result.returncode, 0, result.stderr)
             state = json.loads((project / "project-state.json").read_text(encoding="utf-8"))
             self.assertEqual(state["content_authority"], "studio")
@@ -301,7 +301,7 @@ class InitDefaultsTests(unittest.TestCase):
             project = Path(tmp) / "p"
             subprocess.run([sys.executable, str(SCRIPTS / "init_project.py"), "--project", str(project), "--name", "x",
                             "--owner", "Owner", "--task-mode", "full_deck", "--content-authority", "feishu"],
-                           capture_output=True, text=True, check=True)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", check=True, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             state = json.loads((project / "project-state.json").read_text(encoding="utf-8"))
             self.assertEqual(state["proposal_draft"]["authority"], "feishu")
             self.assertEqual(state["proposal_draft"]["verified_snapshot_path"], "content/feishu/proposal-draft.md")

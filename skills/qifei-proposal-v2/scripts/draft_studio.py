@@ -1095,7 +1095,8 @@ class DraftStore:
             "note": note,
         }
         self.revisions_dir.mkdir(parents=True, exist_ok=True)
-        (self.revisions_dir / f"rev-{entry['revision']:06d}.md").write_text(text, encoding="utf-8", newline="\n")
+        with (self.revisions_dir / f"rev-{entry['revision']:06d}.md").open("w", encoding="utf-8", newline="\n") as rev:
+            rev.write(text)
         with self.log_path.open("a", encoding="utf-8", newline="\n") as log:
             log.write(json.dumps(entry, ensure_ascii=False) + "\n")
         if actor != "baseline":
@@ -1994,6 +1995,10 @@ def run_normalize(project: Path, draft_arg: str | None, write: bool) -> int:
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     render = sub.add_parser("render", help="write the rich read-only draft page")

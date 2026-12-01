@@ -137,10 +137,11 @@ class DoctorProjectMemoryTests(unittest.TestCase):
             (root / "project-state.json").write_text('{"phase": "intake"}', encoding="utf-8")
             env = {k: v for k, v in os.environ.items() if not k.startswith("PROPOSAL_")}
             env["QIFEI_RUNTIME_FILE"] = str(root / "runtime.json")
+            env["PYTHONIOENCODING"] = "utf-8"
             doctor = [sys.executable, str(SCRIPTS / "doctor.py"), "--project", str(root)]
             subprocess.run([*doctor, "--image-provider", "codex_builtin", "--visual-understanding"],
                            env=env, check=True, capture_output=True)
-            later = subprocess.run(doctor, env=env, check=True, capture_output=True, text=True).stdout
+            later = subprocess.run(doctor, env=env, check=True, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
             self.assertIn("codex_builtin (declared earlier for this project)", later)
             self.assertNotIn("GAP image_generation", later)
             self.assertFalse((root / "runtime.json").exists())

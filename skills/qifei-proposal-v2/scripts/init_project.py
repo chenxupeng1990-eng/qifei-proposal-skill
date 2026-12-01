@@ -7,6 +7,7 @@ import argparse
 import datetime as dt
 import json
 import shutil
+import sys
 import uuid
 from pathlib import Path
 
@@ -137,6 +138,10 @@ def overlay_module_templates(
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     args = parse_args()
     if args.task_mode == "inherited_module" and not args.parent_project:
         raise SystemExit("inherited_module requires --parent-project")

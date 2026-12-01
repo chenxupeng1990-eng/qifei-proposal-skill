@@ -57,7 +57,7 @@ class RuntimeDoctorTests(unittest.TestCase):
                 ],
                 check=False,
                 capture_output=True,
-                text=True,
+                text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"}
             )
 
     def test_api_agent_with_image_and_local_runtime_gets_full_module_production(self) -> None:
@@ -195,7 +195,7 @@ class DeclaredCapabilityTests(unittest.TestCase):
         del os.environ["CODEX_SANDBOX"]
 
     def test_cli_remember_and_forget(self) -> None:
-        run = lambda *a: subprocess.run([sys.executable, str(DOCTOR), *a], capture_output=True, text=True, env=os.environ)
+        run = lambda *a: subprocess.run([sys.executable, str(DOCTOR), *a], capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         out = run("--image-provider", "magpie-image", "--visual-understanding", "--remember").stdout
         self.assertIn("Image generation: magpie-image (agent declared)", out)
         self.assertIn("saved on this machine", run().stdout)

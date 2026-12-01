@@ -657,6 +657,10 @@ def render_advance(project: Path, target: str) -> str:
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("init", "load", "check", "list", "signals", "advance", "pending", "accept", "reject", "note", "on", "off", "status"):

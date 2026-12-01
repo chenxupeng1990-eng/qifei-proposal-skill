@@ -335,6 +335,10 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     args = parse_args()
     project = Path(args.project).expanduser().resolve()
     allow_cjk = {tok.strip() for tok in args.allow_cjk.split(",") if tok.strip()}

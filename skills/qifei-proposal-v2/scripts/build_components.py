@@ -55,6 +55,10 @@ def build(tokens: dict) -> str:
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     if len(sys.argv) != 2:
         print(__doc__)
         return 2

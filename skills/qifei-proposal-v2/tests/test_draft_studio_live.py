@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import socket
@@ -150,7 +151,7 @@ class StudioServerCase(unittest.TestCase):
         self.port = free_port()
         self.process = subprocess.Popen(
             [sys.executable, str(SCRIPTS / "draft_studio.py"), "serve", str(self.project), "--port", str(self.port)],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"}
         )
         self.base = f"http://127.0.0.1:{self.port}"
         for _ in range(50):
@@ -283,7 +284,7 @@ class CommentApiTests(StudioServerCase):
         status, created = self.request("/api/comments", {"slide": "P03", "field": "P03:core", "quote": "内容即货架", "text": "改成更口语"})
         self.assertEqual(status, 200, created)
         self.assertEqual(created["thread"]["draft_revision"], 1)  # first studio revision is 1
-        subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), "reply", str(self.project), "C-0001", "已改"], check=True, capture_output=True)
+        subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), "reply", str(self.project), "C-0001", "已改"], check=True, capture_output=True, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         events = []
         deadline = time.time() + 8
         while time.time() < deadline and len(events) < 2:
@@ -297,7 +298,7 @@ class CommentApiTests(StudioServerCase):
         self.assertEqual(self.request("/api/comments/status", {"id": "C-0001", "status": "resolved"})[0], 200)
         self.assertEqual(self.request("/api/comments/reply", {"id": "C-0404", "text": "x"})[0], 400)
         self.assertEqual(self.request("/api/comments", {"quote": "x", "text": "y"}, token=None)[0], 403)
-        listed = subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), "comments", str(self.project)], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
+        listed = subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), "comments", str(self.project)], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         self.assertIn("No open comment threads.", listed.stdout)
 
 

@@ -97,8 +97,9 @@ class ProposalMemoryTests(unittest.TestCase):
 
     def run_memory(self, *args: str) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
         env["QIFEI_MEMORY_HOME"] = str(self.home)
-        return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=env, check=False)
+        return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False)
 
     def test_load_filters_by_phase_status_and_orders_layers(self) -> None:
         result = self.run_memory("load", "--project", str(self.project), "--phase", "strategy")
@@ -145,8 +146,9 @@ class ProposalMemoryTests(unittest.TestCase):
 
     def run_script(self, *args: str) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
         env["QIFEI_MEMORY_HOME"] = str(self.home)
-        return subprocess.run([sys.executable, *args], capture_output=True, text=True, env=env, check=False)
+        return subprocess.run([sys.executable, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False)
 
     def test_validate_hands_over_memory_and_blocks_until_it_is_read(self) -> None:
         (self.project / "project-state.json").write_text(json.dumps({"phase": "intake", "proposal_owner": "Owner"}),
@@ -209,11 +211,12 @@ class ProposalMemoryTests(unittest.TestCase):
     def test_init_creates_missing_files_without_overwriting(self) -> None:
         fresh = Path(self.tmp.name) / "fresh-home"
         env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
         env["QIFEI_MEMORY_HOME"] = str(fresh)
         project = Path(self.tmp.name) / "new-project"
         project.mkdir()
         result = subprocess.run([sys.executable, str(SCRIPT), "init", "--project", str(project)],
-                                capture_output=True, text=True, env=env, check=False)
+                                capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         pdir = fresh / "projects" / "new-project"
         for path in (fresh / "owner.md", fresh / "playbook" / "playbook.md", pdir / "decisions.md",
@@ -231,6 +234,7 @@ class ProposalMemoryTests(unittest.TestCase):
             SKILL_ROOT / "assets" / "memory-templates" / "candidates.md",
         ):
             env = os.environ.copy()
+            env["PYTHONIOENCODING"] = "utf-8"
             env["QIFEI_MEMORY_HOME"] = str(Path(self.tmp.name) / "empty")
             sys.path.insert(0, str(SKILL_ROOT / "scripts"))
             import proposal_memory  # noqa: PLC0415
@@ -303,8 +307,9 @@ class MemoryCandidateTests(unittest.TestCase):
 
     def run_memory(self, *args: str) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
         env["QIFEI_MEMORY_HOME"] = str(self.home)
-        return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=env, check=False)
+        return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False)
 
     def write_candidates(self) -> Path:
         path = self.home / "projects" / "project" / "candidates.md"
@@ -384,6 +389,7 @@ class MemoryCandidateTests(unittest.TestCase):
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
         env["QIFEI_MEMORY_HOME"] = str(self.home)
         server = subprocess.Popen([sys.executable, str(SKILL_ROOT / "scripts" / "memory_box.py"), "--port", str(port)],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)

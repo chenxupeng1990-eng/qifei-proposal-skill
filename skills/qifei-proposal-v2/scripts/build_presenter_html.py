@@ -907,6 +907,10 @@ body.is-presenter .next-preview-box {{ display: flex; }}
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description="Build standalone offline Presenter HTML deck.")
     ap.add_argument("--manifest", help="JSON file containing {brand_name, subtitle, chapters, slides:[{slide_id,title_zh,title_en,img_zh,img_en,note_zh,note_en,duration}]}")
     ap.add_argument("--langs", default="zh", help="Comma-separated languages: zh | en | zh,en")

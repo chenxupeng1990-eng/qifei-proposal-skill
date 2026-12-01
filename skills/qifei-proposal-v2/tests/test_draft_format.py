@@ -184,14 +184,14 @@ class NormalizeTests(unittest.TestCase):
             draft.parent.mkdir(parents=True)
             draft.write_text(FRAMEWORK, encoding="utf-8")
             run = lambda *args: subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), *args, str(project)],
-                                               capture_output=True, text=True, check=False)
+                                               capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             self.assertEqual(run("check").returncode, 1)
             preview = run("normalize")
             self.assertEqual(preview.returncode, 0, preview.stderr)
             self.assertEqual(draft.read_text(encoding="utf-8"), FRAMEWORK)
             self.assertTrue((draft.parent / "proposal-draft.normalize-preview.md").is_file())
             written = subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), "normalize", str(project), "--write"],
-                                     capture_output=True, text=True, check=False)
+                                     capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             self.assertEqual(written.returncode, 0, written.stderr)
             backups = list(draft.parent.glob("proposal-draft.pre-normalize-*.md"))
             self.assertEqual(len(backups), 1)
