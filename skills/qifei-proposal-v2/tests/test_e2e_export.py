@@ -446,7 +446,8 @@ class EndToEndExportTests(unittest.TestCase):
             ]).stdout.strip()
             self.assertEqual(vector_count, "2")
             if shutil.which("pdftotext"):
-                text = subprocess.run(["pdftotext", str(vector), "-"], capture_output=True, text=True).stdout
+                text = subprocess.run(["pdftotext", "-enc", "UTF-8", str(vector), "-"], capture_output=True, text=True,
+                                      encoding="utf-8", errors="replace").stdout
                 self.assertIn("复杂营养价值", text)  # text is real text, not pixels
 
             deck = read_json(project / "deck" / "deck-spec.json")
