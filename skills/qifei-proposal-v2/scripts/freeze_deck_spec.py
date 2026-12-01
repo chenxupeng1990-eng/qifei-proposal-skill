@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import sys
 from pathlib import Path
 
 from slide_hash import content_hash
@@ -24,6 +25,10 @@ def approved(item: object) -> bool:
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project")
     parser.add_argument("--approved-by", required=True)

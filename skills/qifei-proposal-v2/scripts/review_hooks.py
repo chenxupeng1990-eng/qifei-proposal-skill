@@ -135,6 +135,10 @@ def inject(project: Path, page: Path) -> int:
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("inject", "check"))
     parser.add_argument("project")

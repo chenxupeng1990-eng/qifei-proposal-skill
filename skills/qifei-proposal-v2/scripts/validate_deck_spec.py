@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 import unicodedata
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -302,6 +303,10 @@ def validate_deck(project: Path) -> list[str]:
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project")
     args = parser.parse_args()

@@ -14,6 +14,7 @@ The studio serves the review page at /design. Agents use:
 from __future__ import annotations
 
 import argparse
+import sys
 import base64
 import datetime as dt
 import hashlib
@@ -242,6 +243,10 @@ def open_calibration_threads(project: Path) -> list[dict[str, Any]]:
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     listing = sub.add_parser("list", help="list design comments (open ones by default)")

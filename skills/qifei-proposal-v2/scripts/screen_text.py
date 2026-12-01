@@ -206,6 +206,10 @@ def failures(results: dict[str, dict]) -> list[str]:
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project")
     group = parser.add_mutually_exclusive_group(required=True)

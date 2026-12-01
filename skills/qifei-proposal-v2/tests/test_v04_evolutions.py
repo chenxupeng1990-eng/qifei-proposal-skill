@@ -43,7 +43,7 @@ def run_cmd(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProc
         text=True,
         encoding="utf-8",
         errors="replace",
-        check=False,
+        check=False, env={**os.environ, "PYTHONIOENCODING": "utf-8"}
     )
 
 

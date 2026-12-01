@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import sys
 from pathlib import Path
 
 
@@ -422,6 +423,10 @@ REGISTRY = {
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--component", required=True, choices=sorted(REGISTRY.keys()))
     parser.add_argument("--data", required=True, help="JSON input file for the component")

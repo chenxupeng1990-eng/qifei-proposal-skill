@@ -69,7 +69,7 @@ class ChapterAlignmentTests(unittest.TestCase):
             issues = draft_studio.chapter_alignment_issues(draft_studio.parse_draft(MISPLACED), state(root))
             self.assertTrue(any(i["page"] == "C1" and "P02" in i["message"] and "打法" in i["message"] for i in issues))
             run = subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), "check", str(root)],
-                                 capture_output=True, text=True)
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             self.assertEqual(run.returncode, 1, run.stdout)
             self.assertIn("分到了不同章节", run.stdout)
 
@@ -95,7 +95,7 @@ class ChapterAlignmentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_project(Path(tmp), GOOD)
             run = subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), "render", str(root)],
-                                 capture_output=True, text=True)
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertIn("READ-ONLY", run.stdout)
             self.assertIn("只读预览", (SKILL_ROOT / "assets" / "draft-studio" / "studio.js").read_text(encoding="utf-8"))
@@ -147,17 +147,17 @@ class ReviewHookTests(unittest.TestCase):
                             '<h1>标题</h1><div data-screen-ignore><p>备注</p></div><p data-edit="off">页码</p>'
                             '</section></body></html>', encoding="utf-8")
             hooks = [sys.executable, str(SCRIPTS / "review_hooks.py")]
-            self.assertEqual(subprocess.run([*hooks, "check", tmp, str(page)], capture_output=True).returncode, 1)
-            subprocess.run([*hooks, "inject", tmp, str(page)], check=True, capture_output=True)
+            self.assertEqual(subprocess.run([*hooks, "check", tmp, str(page)], capture_output=True, env={**os.environ, "PYTHONIOENCODING": "utf-8"}).returncode, 1)
+            subprocess.run([*hooks, "inject", tmp, str(page)], check=True, capture_output=True, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             html = page.read_text(encoding="utf-8")
             self.assertIn('data-edit-id="P01.t01"', html)
             self.assertEqual(html.count("data-edit-id"), 1)
             self.assertTrue((root / "deck" / "review-editor" / "loader.js").is_file())
-            run = subprocess.run([*hooks, "check", tmp, str(page)], capture_output=True, text=True)
+            run = subprocess.run([*hooks, "check", tmp, str(page)], capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             self.assertEqual(run.returncode, 0, run.stdout)
             # A rewrite that drops the hooks is caught.
             page.write_text("<html><head></head><body><h1>新标题</h1></body></html>", encoding="utf-8")
-            self.assertEqual(subprocess.run([*hooks, "check", tmp, str(page)], capture_output=True).returncode, 1)
+            self.assertEqual(subprocess.run([*hooks, "check", tmp, str(page)], capture_output=True, env={**os.environ, "PYTHONIOENCODING": "utf-8"}).returncode, 1)
 
 
 
@@ -183,7 +183,7 @@ class WireframeTests(unittest.TestCase):
             wire["blocks"] = [b for b in wire["blocks"] if b["type"] != "stat"]
             wires.write_text(json.dumps({"pages": {"P01": wire}}, ensure_ascii=False), encoding="utf-8")
             run = subprocess.run([sys.executable, str(SCRIPTS / "draft_studio.py"), "wireframes", str(root)],
-                                 capture_output=True, text=True)
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             self.assertEqual(run.returncode, 1)
             self.assertIn("32%", run.stdout)
             self.assertIn("讲解时先强调", run.stdout)

@@ -372,6 +372,10 @@ def accept_gap(project: Path, gap: str, by: str, note: str) -> None:
 
 
 def main() -> int:
+    # Windows 旧控制台（cp1252 等）打印中文不报错
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task-mode", choices=TASK_MODES, default="full_deck")
     parser.add_argument("--capabilities", help="Optional JSON capability override")
