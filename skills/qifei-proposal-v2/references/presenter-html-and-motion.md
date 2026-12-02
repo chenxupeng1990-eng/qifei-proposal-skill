@@ -88,7 +88,7 @@ Owner 要"空间感 / 立体感"时，配置单里可以选用储备方案，具
 
 ### 4.5 旗舰形态：连续空间叙事大卷（真物理视差 · 零模糊转场）
 
-Owner 需要 Shopify Editions 级的沉浸式品牌画册或跨多幕一镜穿行体验时，加载 [continuous-spatial-gallery.md](continuous-spatial-gallery.md) 并配合 `scripts/build_spatial_gallery.py`。主推「**空间连通双 2K 锚点 + 首尾帧真物理视差桥接（Google Flow `Omni 1.2 Flash`）+ 零模糊直连 + 红蓝创意对抗 + 先静后动 5 道硬门禁 + 终局针孔 Match-Move 光融落台**」，彻底取代 2D 模糊转场拼贴。
+Owner 需要沉浸式品牌画册或跨多幕一镜穿行体验时，加载 [continuous-spatial-gallery.md](continuous-spatial-gallery.md) 并配合 `scripts/build_spatial_gallery.py`。主推「**空间连通双 2K 锚点 + 支持首尾帧过渡的视频通道真物理视差桥接 + 流式零模糊直连 + 红蓝创意对抗 + 先静后动 5 道硬门禁 + 终局针孔 Match-Move 光融落台**」，彻底取代 2D 模糊转场拼贴。
 
 ---
 
