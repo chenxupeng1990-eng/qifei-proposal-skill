@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -105,6 +106,45 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
         self.assertNotIn("cv2.imwrite(", src)
         self.assertNotIn("cv2.VideoCapture(", src)
         self.assertIn('encoding="utf-8"', src)
+        # Windows consoles default to GBK; the script must force UTF-8 on stdout
+        # so Chinese messages and CJK paths survive for the caller.
+        self.assertIn("reconfigure", src)
+
+    def test_child_stdout_is_utf8_decodable_on_legacy_console_encodings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            storyboard = Path(tmp) / "valid.json"
+            storyboard.write_text(
+                json.dumps(
+                    {
+                        "selected_direction": "方向 02-R · 真视差归档",
+                        "red_team_verdicts": {
+                            "dir01": "KILL - 样板间",
+                            "dir02": "REVISE -> PASS",
+                        },
+                        "design_guardrails": {"product_scale_limit_vh": [22, 28]},
+                        "acts": [
+                            {"act": 1, "keyframe_file": "a1.png", "spatial_connection": "穿门进入第二幕"},
+                            {"act": 2, "keyframe_file": "a2.png"},
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            env = dict(os.environ)
+            env.pop("PYTHONIOENCODING", None)
+            env.pop("PYTHONUTF8", None)
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "validate-storyboard", str(storyboard)],
+                capture_output=True,
+                check=False,
+                env=env,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", errors="replace"))
+            # A Windows parent decoding this child as UTF-8 must not hit a
+            # UnicodeDecodeError, and the CJK direction must survive intact.
+            stdout = proc.stdout.decode("utf-8")
+            self.assertIn("方向 02-R", stdout)
 
     def test_missing_ffmpeg_exits_cleanly_with_code_2(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -147,6 +187,7 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 check=False,
             )
             self.assertEqual(res_ok.returncode, 0, res_ok.stdout + res_ok.stderr)
@@ -168,6 +209,7 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 check=False,
             )
             self.assertNotEqual(res_bad.returncode, 0)
@@ -211,6 +253,7 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 check=False,
             )
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
@@ -254,6 +297,7 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 check=False,
             )
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
@@ -289,6 +333,7 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 check=False,
             )
             self.assertEqual(res_wipe.returncode, 0, res_wipe.stdout + res_wipe.stderr)
@@ -330,6 +375,7 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 check=False,
             )
             self.assertNotEqual(res_fail.returncode, 0)
@@ -359,6 +405,7 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 check=False,
             )
             self.assertEqual(res_ok.returncode, 0, res_ok.stdout + res_ok.stderr)
@@ -400,6 +447,7 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 check=False,
             )
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
@@ -428,6 +476,7 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 check=False,
             )
             self.assertNotEqual(res_dark.returncode, 0)
