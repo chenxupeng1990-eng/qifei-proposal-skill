@@ -24,7 +24,7 @@
 
 ## 2. 跨品牌四维自动自适应
 
-开工前必须先从项目 `brand.md`、`DESIGN.md` 与 `design-tokens.json` 提取四维参数，严禁跨品牌套模板：
+开工前必须先从项目的品牌视觉审计（`evidence/brand-visual-audit.md`）、`DESIGN.md` 与 `design-tokens.json` 提取四维参数，严禁跨品牌套模板：
 
 | 维度 | 暗调奢华线示例（如欧洲雕塑艺术馆） | 高调极简线示例（如自然植物海岸画廊） |
 |---|---|---|

@@ -431,9 +431,11 @@ def cmd_stitch(args: argparse.Namespace) -> int:
 
     total_written = 0
     join_frames: list[int] = []
-    # Small bounded ring buffer only for QA snapshots around joins
+    # QA snapshots: frames j-4, j-1, j+1, j+4 around each join centre j. Earlier frames come from a
+    # small ring of recently emitted frames, later ones are caught as they are emitted.
+    qa_offsets = (-4, -1, 1, 4)
     recent_ring: list[tuple[int, np.ndarray]] = []
-    qa_captures: dict[int, list[np.ndarray]] = {}
+    qa_captures: dict[int, dict[int, np.ndarray]] = {}
     last_frame_emitted: np.ndarray | None = None
 
     def emit(frame: "np.ndarray") -> None:
@@ -444,12 +446,19 @@ def cmd_stitch(args: argparse.Namespace) -> int:
         last_frame_emitted = out_f
         if args.qa_joins:
             recent_ring.append((total_written, out_f.copy()))
-            if len(recent_ring) > 12:
+            if len(recent_ring) > 8:
                 recent_ring.pop(0)
-            for j_center in list(qa_captures.keys()):
-                if total_written in (j_center + 1, j_center + 4):
-                    qa_captures[j_center].append(out_f.copy())
+            for j_center, caps in qa_captures.items():
+                if total_written - j_center in qa_offsets:
+                    caps[total_written] = out_f.copy()
         total_written += 1
+
+    def register_join(j_center: int) -> None:
+        join_frames.append(j_center)
+        if args.qa_joins:
+            qa_captures[j_center] = {
+                idx_f: f.copy() for idx_f, f in recent_ring if idx_f - j_center in qa_offsets
+            }
 
     pending_tail: list[np.ndarray] = []
 
@@ -465,14 +474,7 @@ def cmd_stitch(args: argparse.Namespace) -> int:
                     head_buf.append(fr)
                     if len(head_buf) == len(pending_tail):
                         seam = _blend_seam_pair(pending_tail, head_buf, args.mode)
-                        j_center = total_written + len(seam) // 2
-                        join_frames.append(j_center)
-                        if args.qa_joins:
-                            # Capture 2 frames before join from recent_ring
-                            pre = [f for idx_f, f in recent_ring if idx_f in (j_center - 4, j_center - 1)]
-                            if len(pre) < 2 and recent_ring:
-                                pre = [recent_ring[0][1], recent_ring[-1][1]]
-                            qa_captures[j_center] = list(pre[:2])
+                        register_join(total_written + len(seam) // 2)
                         for sf in seam:
                             emit(sf)
                         pending_tail = []
@@ -490,8 +492,7 @@ def cmd_stitch(args: argparse.Namespace) -> int:
             # Handle edge case where next clip had fewer frames than pending_tail
             if not joined_this_clip:
                 seam = _blend_seam_pair(pending_tail, head_buf, args.mode)
-                j_center = total_written + len(seam) // 2
-                join_frames.append(j_center)
+                register_join(total_written + len(seam) // 2)
                 for sf in seam:
                     emit(sf)
                 pending_tail = []
@@ -511,8 +512,9 @@ def cmd_stitch(args: argparse.Namespace) -> int:
         th = int(round(tw * target_h / target_w))
         grid = Image.new("RGB", (tw * 4, th * len(join_frames)), (244, 242, 238))
         for r, j_center in enumerate(join_frames):
-            caps = qa_captures.get(j_center, [])
-            for c, fr in enumerate(caps[:4]):
+            caps = qa_captures.get(j_center, {})
+            for c, idx_f in enumerate(sorted(caps)[:4]):
+                fr = caps[idx_f]
                 im = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)).resize((tw, th), Image.LANCZOS)
                 grid.paste(im, (c * tw, r * th))
         qa_path = Path(args.qa_joins)
@@ -526,6 +528,8 @@ def cmd_stitch(args: argparse.Namespace) -> int:
         "duration_s": round(total_written / float(args.fps), 3),
         "join_frames": join_frames,
     }
+    if args.qa_joins:
+        meta["qa_join_frames"] = [sorted(qa_captures.get(j, {})) for j in join_frames]
     print(json.dumps(meta, ensure_ascii=False, indent=2))
     return 0
 

@@ -260,6 +260,9 @@ class ContinuousSpatialGalleryTests(unittest.TestCase):
             meta = json.loads(res.stdout)
             self.assertEqual(meta["resolution"], [384, 216])
             self.assertEqual(meta["total_frames"], 18)  # 8 + 8 - 2 + 4
+            # QA sheet holds the four frames around each join: j-4, j-1, j+1, j+4
+            for j_center, caps in zip(meta["join_frames"], meta["qa_join_frames"]):
+                self.assertEqual(caps, [j_center - 4, j_center - 1, j_center + 1, j_center + 4])
             self.assertTrue(out_hq.is_file() and out_web.is_file() and qa_jpg.is_file())
             info_hq = bsg.probe_video(out_hq)
             self.assertEqual((info_hq["width"], info_hq["height"]), (384, 216))
