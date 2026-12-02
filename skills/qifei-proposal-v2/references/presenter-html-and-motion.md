@@ -86,6 +86,10 @@
 
 Owner 要"空间感 / 立体感"时，配置单里可以选用储备方案，具体规则和案例读 [spatial-motion-reserve.md](spatial-motion-reserve.md)。可选的四种是：开花视频加逐帧遮罩穿插标题、景深舞台、横向长廊、立体数据。分工原则：视频负责"发生"，分层负责穿插和讲者控制的镜头；有视频能力时，封面仍以视频为主。
 
+### 4.5 旗舰形态：连续空间叙事大卷（真物理视差 · 零模糊转场）
+
+Owner 需要沉浸式品牌画册或跨多幕一镜穿行体验时，加载 [continuous-spatial-gallery.md](continuous-spatial-gallery.md) 并配合 `scripts/build_spatial_gallery.py`。主推「**空间连通双 2K 锚点 + 支持首尾帧过渡的视频通道真物理视差桥接 + 流式零模糊直连 + 红蓝创意对抗 + 先静后动 5 道硬门禁 + 终局针孔 Match-Move 光融落台**」，彻底取代 2D 模糊转场拼贴。
+
 ---
 
 ## 5. 动效美感与防低能力模型翻车 6 条硬约束

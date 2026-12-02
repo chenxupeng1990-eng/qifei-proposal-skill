@@ -8,6 +8,7 @@
 
 - [../references/design-and-generation.md](../references/design-and-generation.md)：跨阶段视觉不变量。
 - [../references/visual-direction.md](../references/visual-direction.md)
+- 若 Owner 明确采用「连续空间叙事大卷 / 一镜穿行画廊」形态，同时读取 [../references/continuous-spatial-gallery.md](../references/continuous-spatial-gallery.md) 执行红蓝创意对抗（Gate 1）与带排版静态关键帧门禁（Gate 2）。
 - Image2不可用时读取 [../references/environment-degradation.md](../references/environment-degradation.md)。
 
 ## 必须产出

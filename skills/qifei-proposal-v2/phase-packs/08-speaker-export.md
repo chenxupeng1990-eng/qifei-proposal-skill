@@ -10,6 +10,7 @@
 - 导出时读取 [../references/html-editor-and-editable-pptx.md](../references/html-editor-and-editable-pptx.md)。
 - 导出或拼装时再读取 [../references/workflow.md](../references/workflow.md) 的页面确认与交付部分。
 - 当 Owner 选择交付 **HTML 离线讲解台**或开启**分层动效增强**时，读取 [../references/presenter-html-and-motion.md](../references/presenter-html-and-motion.md)。
+- 当 Owner 选择交付**连续空间叙事大卷（真物理视差一镜画廊）**时，读取 [../references/continuous-spatial-gallery.md](../references/continuous-spatial-gallery.md) 并调用 `scripts/build_spatial_gallery.py`。
 - 需要口径守门、双语一致性校验、财务一源多出或商业图表组件时，按需读取 [../references/v04-automation-tools.md](../references/v04-automation-tools.md)。
 
 ## 讲稿门禁
