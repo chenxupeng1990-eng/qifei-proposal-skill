@@ -32,6 +32,16 @@ import sys
 from pathlib import Path
 from typing import Any, Iterator
 
+# Windows consoles default to GBK (cp936). Every command here prints Chinese
+# messages and CJK file paths, so force UTF-8 on the standard streams before
+# anything is written. Without this the output is unreadable in a Windows
+# terminal and breaks callers that decode the child's stdout as UTF-8.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):  # pragma: no cover - very old/odd streams
+        pass
+
 try:
     import cv2
     import numpy as np
