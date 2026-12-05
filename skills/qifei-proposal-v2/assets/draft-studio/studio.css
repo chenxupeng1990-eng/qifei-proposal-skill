@@ -403,3 +403,8 @@ body.view-wire .chapter-intro, body.view-wire .chain { display: none; }
 .wire-change { background: #fff7e0; border-radius: 4px; padding: 6px 8px; margin-bottom: 8px; }
 .wire-panel .ok { color: #2e7d32; } .wire-panel .bad { color: #c62828; } .wire-panel .warn { color: #8a6d00; }
 @media print { .wire { display: none !important; } }
+
+.star-link { font-size: 12px; color: var(--muted); text-decoration: none; padding: 4px 6px; border-radius: 7px; white-space: nowrap; }
+.star-link:hover { color: var(--ink); background: var(--surface); }
+@media print { .star-link { display: none !important; } }
+@media (max-width: 760px) { .star-link { display: none; } }

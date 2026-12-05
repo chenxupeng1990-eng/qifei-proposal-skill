@@ -13,7 +13,10 @@
   A governed proposal production &amp; presentation system for AI agents: strategy, manuscript, visuals, review, delivery and an offline HTML presenter stage—each gate owned by a person and checked by a script.
 </p>
 
+<p align="center">If it helps you, please give it a ⭐ so more people making proposals can find it.</p>
+
 <p align="center">
+  <a href="https://github.com/chenxupeng1990-eng/qifei-proposal-skill/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/chenxupeng1990-eng/qifei-proposal-skill?style=flat-square&color=f5b301&logo=github"></a>
   <img alt="Version" src="https://img.shields.io/badge/version-0.3.2-ff5f4d?style=flat-square">
   <img alt="HTML Motion Stage" src="https://img.shields.io/badge/HTML_Presenter-Dual--Screen_%26_Motion-c89d4a?style=flat-square">
   <img alt="Tests" src="https://img.shields.io/badge/tests-265%20passing-1f8b4c?style=flat-square">

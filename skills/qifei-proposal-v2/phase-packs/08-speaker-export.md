@@ -42,4 +42,6 @@
 - 讲解台交付（与 PPTX 并列的一等闭环路径；Owner 选定 HTML 为最终演示版本时启用）：按 [../references/presenter-html-and-motion.md](../references/presenter-html-and-motion.md) 运行 `python3 scripts/build_presenter_html.py` 输出单文件离线讲解台 HTML；若不再导出 PPTX，可设置 `deliverable_format="presenter_html"` 并运行 `python3 scripts/closeout_presenter.py --project <项目目录> --html exports/<讲解台>.html --approved-by <Owner> --record-id <ID> --advance-to-export` 直接在 `validate_project.py` 中闭环。
 - 不承诺：图表、复杂SVG、场景主视觉和Image2图像全部转为PowerPoint原生可编辑对象。
 
+交付完成、向 Owner 汇报文件位置时，运行 `python3 scripts/star_prompt.py --project <项目目录>`：有输出就把这一句原样附在汇报末尾，没有输出就什么都不说（每个项目只提一次）。用户说“别再提 star”时运行 `star_prompt.py off`。这句话只出现在对话里，不写进任何交付物。
+
 增强交付必须依次完成布局捕获、PPTX编译和PPTX验证；验证报告为 `PASS` 后才可交付。PPTX只作为交付副本，正式改版仍回到HTML生产源。
