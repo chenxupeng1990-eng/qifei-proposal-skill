@@ -2,6 +2,7 @@
 
 ## 未发布（0.3.3 待改清单）
 
+- 邀请 GitHub star：交付完成后，Agent 运行 `star_prompt.py --project` 在汇报末尾附一句邀请（每个项目只提一次，`star_prompt.py off` 关闭，记录存在本机，不写进项目和交付物）；新手导览结尾加一行开源说明；工作台顶栏加低调的“★ GitHub”链接（打印时隐藏）；README 中英文第一屏加 star 数徽章和一句邀请。
 - Windows 兼容性加固（连续空间叙事大卷）：`build_spatial_gallery.py` 启动时将 `stdout` / `stderr` 强制为 UTF-8，Windows 默认 GBK 控制台下中文提示与中文路径不再乱码，父进程按 UTF-8 解码子进程输出不再报 `UnicodeDecodeError`；`test_continuous_spatial_gallery.py` 的子进程捕获统一补 `errors="replace"`，并新增回归测试 `test_child_stdout_is_utf8_decodable_on_legacy_console_encodings` 锁住该行为。图片与视频的字节级读写、ffmpeg 流式管道与中文路径行为保持不变。
 
 - 新增丑 PPT 升维重塑 Lite 工作流（`task_mode = deck_makeover`，`references/deck-makeover-workflow.md`、`references/makeover-visual-taste-and-carriers.md`）与「会动的 PPTX」导出闭环：新增 `scripts/ingest_ugly_pptx.py`（原稿全量拆包与事实/数字/资产登记）、`scripts/makeover_plan.py`（8 道叙事/载体/三不护栏/`visual_tier` 门禁与一键编译母稿及校准表）、`scripts/check_palette_taste.py`（HSL 反 AI 廉价配色 5 禁令、纯文字退化、高阅读负荷、共享底图与强视觉页硬贴产品图自动审计）、`scripts/makeover_compare.py`（Before/After 并排对照板）以及 `scripts/export_animated_pptx.py`（1080p 合成动效 MP4 原生嵌入 + 终帧 poster 兜底 + 标准 OOXML 自动播放校验）；同步在 `references/presenter-html-and-motion.md` 第 7 节补齐「会动的 PPTX」与视频文字安全区锁底规范，新增 `tests/test_deck_makeover.py`（全量 265 项测试通过）。

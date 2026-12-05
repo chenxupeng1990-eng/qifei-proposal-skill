@@ -13,7 +13,10 @@
   一套给 AI Agent 用的提案生产与演播系统：策略、母稿、视觉、评审、交付与离线 HTML 讲解台，每一步都有人拍板、有脚本把关。
 </p>
 
+<p align="center">觉得有用请点 ⭐，让更多做提案的人找到它。</p>
+
 <p align="center">
+  <a href="https://github.com/chenxupeng1990-eng/qifei-proposal-skill/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/chenxupeng1990-eng/qifei-proposal-skill?style=flat-square&color=f5b301&logo=github"></a>
   <img alt="Version" src="https://img.shields.io/badge/version-0.3.2-ff5f4d?style=flat-square">
   <img alt="HTML Motion Stage" src="https://img.shields.io/badge/HTML_Presenter-Dual--Screen_%26_Motion-c89d4a?style=flat-square">
   <img alt="Tests" src="https://img.shields.io/badge/tests-265%20passing-1f8b4c?style=flat-square">
