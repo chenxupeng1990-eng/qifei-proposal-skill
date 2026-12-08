@@ -112,7 +112,7 @@ https://github.com/user-attachments/assets/967b7514-1410-44d5-ad18-003d6258f496
 - [`scripts/check_palette_taste.py`](skills/qifei-proposal-v2/scripts/check_palette_taste.py) 在校准与批量出图两道关口审计配色与画面——禁止蓝橙撞色线条、霓虹发光与胶囊标签堆砌，全案执行 **60-30-10 单一实体颜料强调色**，同时拦截强视觉页在空底图上硬贴产品方框图（强视觉页须带原素材参考图一次性同光融合生图）。
 - 视觉方向不套任何预设皮肤，而是按品牌基因、行业材质与演讲光环境从零定义 3 套方向、真渲染代表页由 Owner 拍板，并按 **T1 展陈 / T2 编辑信息图 / T3 颠覆级视觉锤（20%–25%）** 拉开整套节奏。**审美仍然交给人，脚本只负责拦住廉价感。**
 
-**交付与完整版同级**：离线双屏动效讲解台 HTML、静态 PDF / PPTX，外加可选的 1080p 翻页自动播放**「会动的 PPTX」**（[`scripts/export_animated_pptx.py`](skills/qifei-proposal-v2/scripts/export_animated_pptx.py)，兼容 PowerPoint / Keynote / WPS）。
+**交付与完整版同级**：离线双屏动效讲解台 HTML、静态 PDF / PPTX，外加可选的 1080p 翻页自动播放**「会动的 PPTX」**（[`scripts/export_animated_pptx.py`](skills/qifei-proposal-v2/scripts/export_animated_pptx.py)，兼容 PowerPoint / Keynote / WPS）。另可出一份**可改版 HTML**（[`scripts/build_editable_deck.py`](skills/qifei-proposal-v2/scripts/build_editable_deck.py)）：双击改字、Ctrl+S 存回、右上角按钮一键放映（带讲稿），改回来的文件逐页对照改动；编辑器来自开源项目 [web-office](https://github.com/cminus01/weboffice)（MIT）。
 
 > **门槛更低**：Lite 不做长程 0–1 推演，前期以拆包、诊断与定向提问为主，对模型能力的要求明显低于完整版；已有一份现成稿件时，这是进入 Proposal Skill V2 体系最快的路径。
 

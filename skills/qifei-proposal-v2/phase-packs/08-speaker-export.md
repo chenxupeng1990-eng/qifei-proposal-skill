@@ -40,6 +40,7 @@
 - 基础交付：PNG、PDF、图片型PPTX。`export_deck.mjs` 同时输出 `exports/proposal-vector.pdf`：HTML 页从审定时的 HTML 直接打印，文字是矢量、可选中，放大不糊；整页生图页和审定后 HTML 有改动的页用审定 PNG。对外发送优先给矢量版。
 - 增强交付：基础交付加原生文字层的半可编辑PPTX。
 - 讲解台交付（与 PPTX 并列的一等闭环路径；Owner 选定 HTML 为最终演示版本时启用）：按 [../references/presenter-html-and-motion.md](../references/presenter-html-and-motion.md) 运行 `python3 scripts/build_presenter_html.py` 输出单文件离线讲解台 HTML；若不再导出 PPTX，可设置 `deliverable_format="presenter_html"` 并运行 `python3 scripts/closeout_presenter.py --project <项目目录> --html exports/<讲解台>.html --approved-by <Owner> --record-id <ID> --advance-to-export` 直接在 `validate_project.py` 中闭环。
+- 可改版 HTML（Owner 或客户要在交付后自己改字、直接放映时）：运行 `python3 scripts/build_editable_deck.py build <项目目录>`，输出 `exports/proposal-editable.html`，带讲稿和放映。别人改过的文件拿回来，先运行 `build_editable_deck.py diff <项目目录> <文件>`，把改动同步回母稿和源 HTML 再重新核对。规则见 `html-editor-and-editable-pptx.md`「可改版HTML」。
 - 不承诺：图表、复杂SVG、场景主视觉和Image2图像全部转为PowerPoint原生可编辑对象。
 
 交付完成、向 Owner 汇报文件位置时，运行 `python3 scripts/star_prompt.py --project <项目目录>`：有输出就把这一句原样附在汇报末尾，没有输出就什么都不说（每个项目只提一次）。用户说“别再提 star”时运行 `star_prompt.py off`。这句话只出现在对话里，不写进任何交付物。
