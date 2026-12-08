@@ -2,6 +2,7 @@
 
 ## 未发布（0.3.3 待改清单）
 
+- 新增可改版 HTML 交付（`scripts/build_editable_deck.py`）：最终拼装批准后，按最终页序把审定 HTML 页（文字可改）和审定 PNG 页放进一个单文件 HTML，图片字体内嵌、讲稿随页，不同来源页面的样式用 `@scope` 隔离；内嵌开源编辑器 web-office（`assets/web-office/`，MIT，commit 819c3aa），双击改字、拖动、Ctrl+S 存回，右上角「▶ 放映」「从当前页」按钮放映（不依赖会被浏览器当成刷新的 F5）、S 叠讲稿、C 演讲者窗口。`diff` 对照交付基线逐页列出文字、讲稿、版式和增删换序改动，供 Agent 同步回母稿与源 HTML。阶段 08、HTML 校稿合同和讲解台规范加入口；Windows：读文件兼容 BOM 与 CRLF，图片路径认反斜杠、`%20` 转义和 `file://`，输出按字节写入不被改成 CRLF，GBK 控制台下输出不乱码；页面依赖 Mac 专有字体时 `build` 提示 Windows 上会换字体。新增 `tests/test_editable_deck.py`（含 Windows 条件回归）。
 - 邀请 GitHub star：交付完成后，Agent 运行 `star_prompt.py --project` 在汇报末尾附一句邀请（每个项目只提一次，`star_prompt.py off` 关闭，记录存在本机，不写进项目和交付物）；新手导览结尾加一行开源说明；工作台顶栏加低调的“★ GitHub”链接（打印时隐藏）；README 中英文第一屏加 star 数徽章和一句邀请。
 - Windows 兼容性加固（连续空间叙事大卷）：`build_spatial_gallery.py` 启动时将 `stdout` / `stderr` 强制为 UTF-8，Windows 默认 GBK 控制台下中文提示与中文路径不再乱码，父进程按 UTF-8 解码子进程输出不再报 `UnicodeDecodeError`；`test_continuous_spatial_gallery.py` 的子进程捕获统一补 `errors="replace"`，并新增回归测试 `test_child_stdout_is_utf8_decodable_on_legacy_console_encodings` 锁住该行为。图片与视频的字节级读写、ffmpeg 流式管道与中文路径行为保持不变。
 

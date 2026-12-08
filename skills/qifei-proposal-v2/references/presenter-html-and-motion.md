@@ -15,6 +15,7 @@
    - 若因动效需要单独叠加矢量文字层（如 Hero / Ending 视频页），文字内容、换行与字号必须与定稿页像素级一致。
 3. **交付物规格（`scripts/build_presenter_html.py`）**：
    - 默认交付**单文件 100% 离线 HTML**（页面转高质 WebP 内嵌，视频按需内嵌），双击即可在浏览器演示，零外链、零本地服务器依赖。
+   - 讲解台的页面是审定 PNG，台上只能改讲稿、不能改页面文字。Owner 要边讲边改字时，另出可改版 HTML（`scripts/build_editable_deck.py`，见 `html-editor-and-editable-pptx.md`「可改版HTML」），它自带放映和讲稿。
    - 软体积预警：单文件超过 **60 MB** 时提示 Owner 选择「压缩视频码率」或切换为「`HTML + 同级 media/` 离线文件夹」，不以牺牲讲解效果强砍动效。
 
 ---
