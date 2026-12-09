@@ -19,7 +19,7 @@
   <a href="https://github.com/chenxupeng1990-eng/qifei-proposal-skill/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/chenxupeng1990-eng/qifei-proposal-skill?style=flat-square&color=f5b301&logo=github"></a>
   <img alt="Version" src="https://img.shields.io/badge/version-0.3.2-ff5f4d?style=flat-square">
   <img alt="HTML Motion Stage" src="https://img.shields.io/badge/HTML_Presenter-Dual--Screen_%26_Motion-c89d4a?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-265%20passing-1f8b4c?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-275%20passing-1f8b4c?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square">
   <img alt="Node" src="https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square">
   <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-111827?style=flat-square">
