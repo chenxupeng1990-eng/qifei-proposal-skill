@@ -27,7 +27,7 @@ ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
 
 
 def run(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(SCRIPT), *args], text=True, capture_output=True, env=ENV, check=False)
+    return subprocess.run([sys.executable, str(SCRIPT), *args], text=True, encoding="utf-8", errors="replace", capture_output=True, env=ENV, check=False)
 
 
 def green_card(path: Path) -> None:
@@ -215,10 +215,10 @@ class WalkthroughPresenterE2ETests(unittest.TestCase):
             (tmp / "manifest.json").write_text(json.dumps({"brand_name": "B", "subtitle": "", "chapters": [["CH01", "一", "One", 1, 3]], "slides": slides}), encoding="utf-8")
             res = subprocess.run([sys.executable, str(SCRIPTS / "build_presenter_html.py"), "--manifest", str(tmp / "manifest.json"),
                                   "--motion-css", str(tmp / "pack" / "motion.css"), "--motion-js", str(tmp / "pack" / "motion.js"),
-                                  "--out", str(tmp / "Presenter.html")], text=True, capture_output=True, env=ENV, check=False)
+                                  "--out", str(tmp / "Presenter.html")], text=True, encoding="utf-8", errors="replace", capture_output=True, env=ENV, check=False)
             self.assertEqual(res.returncode, 0, res.stderr)
             res = subprocess.run(["node", str(Path(__file__).with_name("walkthrough-presenter.e2e.mjs")), str(tmp / "Presenter.html"), "P02"],
-                                 text=True, capture_output=True, env=ENV, check=False, timeout=180)
+                                 text=True, encoding="utf-8", errors="replace", capture_output=True, env=ENV, check=False, timeout=180)
             if res.returncode == 3:
                 self.skipTest("no Chromium-based browser available")
             self.assertEqual(res.returncode, 0, res.stderr)
