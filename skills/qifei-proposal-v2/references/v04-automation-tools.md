@@ -11,7 +11,7 @@
   node scripts/extract_motion_anchors.mjs <项目目录> deck/chapters/*.html --out exports/motion-anchors.json
   python3 scripts/build_presenter_html.py --project <项目目录> --manifest exports/manifest.json --anchors-json exports/motion-anchors.json --out exports/presenter.html
   ```
-- **运行时钩子**：`window.__qifeiPresenter` 提供 `currentSlide()`、`isKey(k)`、`getAnchor(name)`、`goToKey(k)`、`onSlideChange(fn)`。
+- **运行时钩子**：`window.__qifeiPresenter` 提供 `currentSlide()`、`isKey(k)`、`getAnchor(name)`、`goToKey(k)`、`onSlideChange(fn)`；页内分步用 `registerStepper(k, {steps, setStep})`、`currentStep()`；动效开关用 `isMotionOn()`、`onMotionToggle(fn)`。
 
 ## 2. 离线 HTML 讲解台一等闭环
 

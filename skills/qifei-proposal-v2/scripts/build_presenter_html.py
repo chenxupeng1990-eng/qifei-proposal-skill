@@ -239,7 +239,7 @@ def build_html(
     if bilingual:
         hint_parts.append("L 中/英")
     if has_motion:
-        hint_parts.append("R 重播动效")
+        hint_parts.append("R 重播动效 · V 动效开关")
     if editable_notes:
         hint_parts.append("E 编辑")
     hint_parts.append("F 全屏 · B 黑屏")
@@ -695,10 +695,26 @@ body.is-presenter .next-preview-box {{ display: flex; }}
   }}
 
   const slideListeners = [];
+  // 页内步进：动效插件按 slide_key 注册步数，→/← 先走完本页各步再翻页
+  const steppers = {{}};
+  let step = 0;
+  let motionOn = true;
+  const motionListeners = [];
   window.__qifeiPresenter = {{
     currentSlide: () => {{
       const s = slides[idx];
-      return {{ id: s.id, key: s.key || s.id, num: s.num, idx, lang, anchors: s.anchors || {{}} }};
+      return {{ id: s.id, key: s.key || s.id, num: s.num, idx, step, lang, anchors: s.anchors || {{}} }};
+    }},
+    registerStepper: (target, api) => {{
+      if (!target || !api || typeof api.setStep !== "function") return;
+      steppers[target] = api;
+      const s = slides[idx];
+      if (s && (s.key === target || s.id === target)) {{ step = Math.min(step, stepCount(idx) - 1); applyStep(false); renderCounter(); }}
+    }},
+    currentStep: () => step,
+    isMotionOn: () => motionOn,
+    onMotionToggle: (fn) => {{
+      if (typeof fn === "function") motionListeners.push(fn);
     }},
     isKey: (target) => {{
       const s = slides[idx];
@@ -716,6 +732,47 @@ body.is-presenter .next-preview-box {{ display: flex; }}
       if (typeof fn === "function") slideListeners.push(fn);
     }}
   }};
+
+  function stepperFor(i) {{
+    const s = slides[i];
+    return s ? (steppers[s.key || s.id] || steppers[s.id] || null) : null;
+  }}
+  function stepCount(i) {{
+    const st = stepperFor(i);
+    return st ? Math.max(1, Math.floor(Number(st.steps) || 1)) : 1;
+  }}
+  function applyStep(animate) {{
+    const st = stepperFor(idx);
+    if (!st) return;
+    try {{ st.setStep(step, {{ animate: Boolean(animate && motionOn), motion: motionOn }}); }} catch (_) {{}}
+  }}
+  function renderCounter() {{
+    const n = stepCount(idx);
+    $("page-counter").textContent = `${{idx + 1}} / ${{slides.length}}` + (n > 1 ? ` · ${{step + 1}}/${{n}}` : "");
+    $("btn-prev").disabled = idx === 0 && step === 0;
+    $("btn-next").disabled = idx === slides.length - 1 && step >= n - 1;
+  }}
+  function syncStep() {{
+    renderCounter();
+    if (!isAudience) postToAudience({{ type: "sync", idx, lang, blackout, step }});
+    else postToOpener({{ type: "sync", idx, lang, step }});
+  }}
+  function advance(dir) {{
+    const n = stepCount(idx);
+    if (dir > 0 && step < n - 1) {{ step++; applyStep(true); syncStep(); return; }}
+    if (dir < 0 && step > 0) {{ step--; applyStep(true); syncStep(); return; }}
+    const ni = Math.max(0, Math.min(slides.length - 1, idx + dir));
+    if (ni !== idx) go(ni, false, dir < 0 ? "last" : 0);
+  }}
+  function setMotion(on, fromSync = false) {{
+    motionOn = Boolean(on);
+    document.body.classList.toggle("motion-off", !motionOn);
+    const b = $("btn-motion");
+    if (b) {{ b.classList.toggle("active", motionOn); b.textContent = motionOn ? "沉浸动效: 开" : "沉浸动效: 关"; }}
+    for (const fn of motionListeners) {{ try {{ fn(motionOn); }} catch (_) {{}} }}
+    applyStep(false);
+    if (!fromSync && !isAudience) postToAudience({{ type: "motion", on: motionOn }});
+  }}
 
   function render(fromSync = false) {{
     const s = slides[idx];
@@ -736,10 +793,8 @@ body.is-presenter .next-preview-box {{ display: flex; }}
     $("meta-sid").dataset.slideKey = sKey;
     $("meta-ch").textContent = lang === "zh" ? s.ch_zh : s.ch_en;
     $("meta-title").textContent = lang === "zh" ? s.title_zh : s.title_en;
-    $("page-counter").textContent = `${{idx + 1}} / ${{slides.length}}`;
+    renderCounter();
     $("progress-fill").style.width = `${{((idx + 1) / slides.length) * 100}}%`;
-    $("btn-prev").disabled = idx === 0;
-    $("btn-next").disabled = idx === slides.length - 1;
     document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
     document.querySelectorAll(".slide-item").forEach(b => {{
       const active = Number(b.dataset.idx) === idx;
@@ -759,16 +814,19 @@ body.is-presenter .next-preview-box {{ display: flex; }}
     if (!isAudience) {{
       if (location.hash !== `#${{s.id}}`) history.replaceState(null, "", `#${{s.id}}`);
       renderNotes(s);
-      if (!fromSync) postToAudience({{ type: "sync", idx, lang, blackout }});
+      if (!fromSync) postToAudience({{ type: "sync", idx, lang, blackout, step }});
     }} else if (!fromSync) {{
-      postToOpener({{ type: "sync", idx, lang }});
+      postToOpener({{ type: "sync", idx, lang, step }});
     }}
     const snap = window.__qifeiPresenter.currentSlide();
     for (const fn of slideListeners) {{ try {{ fn(snap); }} catch (_) {{}} }}
+    applyStep(false);
   }}
 
-  function go(nextIdx, fromSync = false) {{
+  function go(nextIdx, fromSync = false, atStep = 0) {{
     idx = Math.max(0, Math.min(slides.length - 1, nextIdx));
+    const n = stepCount(idx);
+    step = atStep === "last" ? n - 1 : Math.max(0, Math.min(n - 1, Number(atStep) || 0));
     render(fromSync);
   }}
   function toggleLang(target, fromSync = false) {{
@@ -794,7 +852,7 @@ body.is-presenter .next-preview-box {{ display: flex; }}
     document.body.classList.add("is-presenter");
     $("btn-dual").classList.add("active");
     if (!timerHandle) timerHandle = setInterval(() => {{ timerSec++; $("p-timer").textContent = fmtTime(timerSec); }}, 1000);
-    setTimeout(() => postToAudience({{ type: "sync", idx, lang, blackout }}), 500);
+    setTimeout(() => {{ postToAudience({{ type: "sync", idx, lang, blackout, step }}); if (!motionOn) postToAudience({{ type: "motion", on: false }}); }}, 500);
     toast("已打开观众大屏窗口：请拖至外接屏并点击全屏");
   }}
   function closeDualScreen() {{
@@ -810,14 +868,24 @@ body.is-presenter .next-preview-box {{ display: flex; }}
     if (!msg || !msg.__qifeiDual) return;
     if (msg.type === "sync") {{
       if (msg.lang && msg.lang !== lang) toggleLang(msg.lang, true);
-      if (typeof msg.idx === "number" && msg.idx !== idx) go(msg.idx, true);
+      const msgStep = typeof msg.step === "number" ? msg.step : 0;
+      if (typeof msg.idx === "number" && msg.idx !== idx) go(msg.idx, true, msgStep);
+      else if (typeof msg.step === "number" && msg.step !== step) {{
+        step = Math.max(0, Math.min(stepCount(idx) - 1, msg.step));
+        applyStep(true);
+        renderCounter();
+        if (!isAudience) postToAudience({{ type: "sync", idx, lang, blackout, step }});
+      }}
       if (typeof msg.blackout === "boolean") setBlackout(msg.blackout, true);
+    }} else if (msg.type === "motion") {{
+      setMotion(Boolean(msg.on), true);
     }} else if (msg.type === "blackout") {{
       setBlackout(Boolean(msg.blackout), true);
     }} else if (msg.type === "replay") {{
       document.dispatchEvent(new KeyboardEvent("keydown", {{ key: "r", bubbles: true }}));
     }} else if (msg.type === "ready" && !isAudience) {{
-      postToAudience({{ type: "sync", idx, lang, blackout }});
+      postToAudience({{ type: "sync", idx, lang, blackout, step }});
+      if (!motionOn) postToAudience({{ type: "motion", on: false }});
     }} else if (msg.type === "notesWheel" && !isAudience) {{
       scrollNotesBy(msg.deltaY, msg.deltaMode);
     }}
@@ -839,8 +907,9 @@ body.is-presenter .next-preview-box {{ display: flex; }}
       return renderNotes(slides[idx]);
     }}
   }});
-  $("btn-prev").addEventListener("click", () => go(idx - 1));
-  $("btn-next").addEventListener("click", () => go(idx + 1));
+  $("btn-prev").addEventListener("click", () => advance(-1));
+  $("btn-next").addEventListener("click", () => advance(1));
+  $("btn-motion")?.addEventListener("click", () => setMotion(!motionOn));
   $("btn-nav").addEventListener("click", () => {{ const c = $("sidebar").classList.toggle("collapsed"); $("btn-nav").classList.toggle("active", !c); }});
   $("btn-notes").addEventListener("click", () => {{ const c = $("notes-pane").classList.toggle("collapsed"); $("btn-notes").classList.toggle("active", !c); }});
   $("btn-edit")?.addEventListener("click", () => {{ isEditing = !isEditing; renderNotes(slides[idx]); }});
@@ -858,8 +927,9 @@ body.is-presenter .next-preview-box {{ display: flex; }}
   }});
   document.addEventListener("keydown", e => {{
     if (e.target.closest("input, textarea")) {{ if (e.key === "Escape") {{ isEditing = false; renderNotes(slides[idx]); }} return; }}
-    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {{ e.preventDefault(); go(idx + 1); }}
-    else if (e.key === "ArrowLeft" || e.key === "PageUp") {{ e.preventDefault(); go(idx - 1); }}
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {{ e.preventDefault(); advance(1); }}
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") {{ e.preventDefault(); advance(-1); }}
+    else if ((e.key === "v" || e.key === "V") && $("btn-motion")) setMotion(!motionOn);
     else if (e.key === "l" || e.key === "L") toggleLang();
     else if (e.key === "n" || e.key === "N") $("btn-notes").click();
     else if (e.key === "e" || e.key === "E") $("btn-edit")?.click();

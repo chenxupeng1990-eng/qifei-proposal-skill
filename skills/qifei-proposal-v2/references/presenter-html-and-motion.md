@@ -85,7 +85,9 @@
 
 ### 4.4 储备：空间分层动效
 
-Owner 要"空间感 / 立体感"时，配置单里可以选用储备方案，具体规则和案例读 [spatial-motion-reserve.md](spatial-motion-reserve.md)。可选的四种是：开花视频加逐帧遮罩穿插标题、景深舞台、横向长廊、立体数据。分工原则：视频负责"发生"，分层负责穿插和讲者控制的镜头；有视频能力时，封面仍以视频为主。
+Owner 要"空间感 / 立体感"时，配置单里可以选用储备方案，具体规则和案例读 [spatial-motion-reserve.md](spatial-motion-reserve.md)。可选的五种是：开花视频加逐帧遮罩穿插标题、景深舞台、横向长廊、立体数据，以及 **D 穿行**（讲者按一下走一幕，从品牌产地走进工坊，门柱这类实体遮挡物扫过换场）。分工原则：视频负责"发生"，分层负责穿插和讲者控制的镜头；有视频能力时，封面仍以视频为主。
+
+**页内步进**：一页里要分几步讲的动效（穿行、长廊、推近产品），用 `window.__qifeiPresenter.registerStepper(slide_key, {steps, setStep(n, {animate})})` 注册步数。讲解台的 →/空格/下一页按钮先走完本页各步再翻页；← 往回翻到上一页时停在它的最后一步；页码显示为「2 / 30 · 2/3」；双屏同步带上步数。「沉浸动效」按钮和 V 键关掉动效后，按键直接跳到每一步的终态，不播放动画。
 
 ### 4.5 旗舰形态：连续空间叙事大卷（真物理视差 · 零模糊转场）
 
@@ -112,7 +114,7 @@ Owner 需要沉浸式品牌画册或跨多幕一镜穿行体验时，加载 [con
 1. **语义 `slide_key` 与 DOM 动效锚点（抗删插页漂移）**：
    - 每页可在 `deck-spec.json` 与 HTML `.slide-canvas` 上声明稳定语义标识 `slide_key`（如 `financial_gp_funnel`、`closing_consensus`）；`motion-plan.json` 优先按 `slide_key` 绑定动效，删页或插页后不再需要重写页码或重改 `P28`/`P72` 逻辑；
    - 运行 `node scripts/extract_motion_anchors.mjs <项目目录> <pages.html...> --out exports/motion-anchors.json` 自动从页面 `[data-motion-anchor]` 元素提取 1920×1080 精确坐标，并通过 `build_presenter_html.py --anchors-json exports/motion-anchors.json` 注入讲解台；
-   - 运行时提供标准钩子 `window.__qifeiPresenter`（`currentSlide()`、`isKey(k)`、`getAnchor(name)`、`goToKey(k)`、`onSlideChange(fn)`），动效脚本按语义锚点驱动，杜绝手写硬编码像素坐标。
+   - 运行时提供标准钩子 `window.__qifeiPresenter`（`currentSlide()`、`isKey(k)`、`getAnchor(name)`、`goToKey(k)`、`onSlideChange(fn)`，页内步进 `registerStepper(k, api)`、`currentStep()`，动效开关 `isMotionOn()`、`onMotionToggle(fn)`），动效脚本按语义锚点驱动，杜绝手写硬编码像素坐标。
 2. **一等闭环与状态同步（`deliverable_format=presenter_html`）**：
    - 若 Owner 确认仅以离线 HTML 讲解台作为最终交付（无需导出 PPTX），初始化时可设 `--deliverable-format presenter_html`，并在打包验收后运行 `python3 scripts/closeout_presenter.py --project <项目目录> --html exports/<讲解台>.html --notes content/speaker-notes.md --approved-by <Owner> --record-id <ID> --advance-to-export` 同步 `slide_count`、`order_hash` 与 Owner 审批记录，让 `validate_project.py` 在 `export` 阶段一次通过。
 
