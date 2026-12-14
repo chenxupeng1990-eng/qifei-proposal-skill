@@ -1,0 +1,385 @@
+{
+  "schema_version": "1.0",
+  "note": "场景字体套。全部免费可商用；字体文件不进仓库，用 scripts/font_sets.py fetch 取到本机缓存，embed 按页面实际用字做子集。",
+  "fonts": {
+    "noto-serif-sc": {
+      "family": "Noto Serif SC",
+      "aliases": [
+        "Noto Serif CJK SC",
+        "Source Han Serif SC",
+        "思源宋体"
+      ],
+      "author": "Adobe / Google（思源宋体）",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/OFL.txt",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "200 900",
+          "style": "normal",
+          "file": "NotoSerifSC[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
+          "local": [
+            "NotoSerifSC[wght].ttf"
+          ]
+        }
+      ],
+      "local_static": {
+        "200": [
+          "NotoSerifCJKsc-ExtraLight.otf",
+          "SourceHanSerifSC-ExtraLight.otf"
+        ],
+        "300": [
+          "NotoSerifCJKsc-Light.otf",
+          "SourceHanSerifSC-Light.otf"
+        ],
+        "400": [
+          "NotoSerifCJKsc-Regular.otf",
+          "SourceHanSerifSC-Regular.otf"
+        ],
+        "500": [
+          "NotoSerifCJKsc-Medium.otf",
+          "SourceHanSerifSC-Medium.otf"
+        ],
+        "600": [
+          "NotoSerifCJKsc-SemiBold.otf",
+          "SourceHanSerifSC-SemiBold.otf"
+        ],
+        "700": [
+          "NotoSerifCJKsc-Bold.otf",
+          "SourceHanSerifSC-Bold.otf"
+        ]
+      }
+    },
+    "zcool-xiaowei": {
+      "family": "ZCOOL XiaoWei",
+      "aliases": [
+        "站酷小薇LOGO体"
+      ],
+      "author": "站酷 / 刘兵克",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/zcoolxiaowei/OFL.txt",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "400",
+          "style": "normal",
+          "file": "ZCOOLXiaoWei-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf"
+        }
+      ]
+    },
+    "harmonyos-sans-sc": {
+      "family": "HarmonyOS Sans SC",
+      "aliases": [
+        "鸿蒙黑体"
+      ],
+      "author": "华为",
+      "license": "HarmonyOS Sans 字体许可协议（免费商用，字体文件不单独分发）",
+      "license_url": "https://developer.huawei.com/consumer/cn/design/resource/",
+      "redistribute": false,
+      "manual": "到 https://developer.huawei.com/consumer/cn/design/resource/ 下载 HarmonyOS Sans 并安装，再运行 fetch。",
+      "files": [
+        {
+          "weight": "300",
+          "style": "normal",
+          "file": "HarmonyOS_SansSC_Light.ttf"
+        },
+        {
+          "weight": "400",
+          "style": "normal",
+          "file": "HarmonyOS_SansSC_Regular.ttf"
+        },
+        {
+          "weight": "500",
+          "style": "normal",
+          "file": "HarmonyOS_SansSC_Medium.ttf"
+        },
+        {
+          "weight": "700",
+          "style": "normal",
+          "file": "HarmonyOS_SansSC_Bold.ttf"
+        },
+        {
+          "weight": "900",
+          "style": "normal",
+          "file": "HarmonyOS_SansSC_Black.ttf"
+        }
+      ]
+    },
+    "lxgw-wenkai": {
+      "family": "LXGW WenKai",
+      "aliases": [
+        "霞鹜文楷"
+      ],
+      "author": "落霞与孤鹜",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/lxgw/LxgwWenKai/main/OFL.txt",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "300",
+          "style": "normal",
+          "file": "LXGWWenKai-Light.ttf",
+          "url": "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKai-Light.ttf"
+        },
+        {
+          "weight": "400",
+          "style": "normal",
+          "file": "LXGWWenKai-Regular.ttf",
+          "url": "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKai-Regular.ttf"
+        },
+        {
+          "weight": "500",
+          "style": "normal",
+          "file": "LXGWWenKai-Medium.ttf",
+          "url": "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKai-Medium.ttf"
+        }
+      ]
+    },
+    "ma-shan-zheng": {
+      "family": "Ma Shan Zheng",
+      "aliases": [
+        "马善政毛笔楷书"
+      ],
+      "author": "马善政",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/mashanzheng/OFL.txt",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "400",
+          "style": "normal",
+          "file": "MaShanZheng-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/mashanzheng/MaShanZheng-Regular.ttf"
+        }
+      ]
+    },
+    "smiley-sans": {
+      "family": "Smiley Sans Oblique",
+      "aliases": [
+        "得意黑"
+      ],
+      "author": "atelierAnchor",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/atelier-anchor/smiley-sans/main/LICENSE",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "400",
+          "style": "normal",
+          "file": "SmileySans-Oblique.ttf",
+          "url": "https://github.com/atelier-anchor/smiley-sans/releases/download/v2.0.1/smiley-sans-v2.0.1.zip",
+          "zip_member": "SmileySans-Oblique.ttf"
+        }
+      ]
+    },
+    "bodoni-moda": {
+      "family": "Bodoni Moda",
+      "author": "Owen Earl (indestructible type*)",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/bodonimoda/OFL.txt",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "400 900",
+          "style": "normal",
+          "file": "BodoniModa[opsz,wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/bodonimoda/BodoniModa%5Bopsz,wght%5D.ttf"
+        },
+        {
+          "weight": "400 900",
+          "style": "italic",
+          "file": "BodoniModa-Italic[opsz,wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/bodonimoda/BodoniModa-Italic%5Bopsz,wght%5D.ttf"
+        }
+      ]
+    },
+    "cormorant-garamond": {
+      "family": "Cormorant Garamond",
+      "author": "Christian Thalmann",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/OFL.txt",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "300 700",
+          "style": "normal",
+          "file": "CormorantGaramond[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/CormorantGaramond%5Bwght%5D.ttf"
+        },
+        {
+          "weight": "300 700",
+          "style": "italic",
+          "file": "CormorantGaramond-Italic[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/CormorantGaramond-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    "inter-tight": {
+      "family": "Inter Tight",
+      "author": "Rasmus Andersson",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/intertight/OFL.txt",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "100 900",
+          "style": "normal",
+          "file": "InterTight[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/intertight/InterTight%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    "ibm-plex-mono": {
+      "family": "IBM Plex Mono",
+      "author": "IBM",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/OFL.txt",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "400",
+          "style": "normal",
+          "file": "IBMPlexMono-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf"
+        },
+        {
+          "weight": "500",
+          "style": "normal",
+          "file": "IBMPlexMono-Medium.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Medium.ttf"
+        }
+      ]
+    },
+    "instrument-serif": {
+      "family": "Instrument Serif",
+      "author": "Instrument",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/instrumentserif/OFL.txt",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "400",
+          "style": "normal",
+          "file": "InstrumentSerif-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/instrumentserif/InstrumentSerif-Regular.ttf"
+        },
+        {
+          "weight": "400",
+          "style": "italic",
+          "file": "InstrumentSerif-Italic.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/instrumentserif/InstrumentSerif-Italic.ttf"
+        }
+      ]
+    },
+    "unbounded": {
+      "family": "Unbounded",
+      "author": "NaN / Unbounded Team",
+      "license": "OFL-1.1",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/unbounded/OFL.txt",
+      "redistribute": true,
+      "files": [
+        {
+          "weight": "200 900",
+          "style": "normal",
+          "file": "Unbounded[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/unbounded/Unbounded%5Bwght%5D.ttf"
+        }
+      ]
+    }
+  },
+  "sets": {
+    "luxe": {
+      "name": "A 奢品时尚",
+      "scene": "高端美妆、香氛、奢品；新品发布封面、品牌宣言页",
+      "avoid": "数据页、长正文、表格",
+      "roles": {
+        "display": "noto-serif-sc",
+        "body": "noto-serif-sc",
+        "latin": "bodoni-moda",
+        "numeric": "bodoni-moda"
+      },
+      "rules": "中文标题用思源宋 200（ExtraLight），字距 0.04–0.08em，200px 以上才出气质；英文品牌名用 Bodoni Moda opsz 96、400，可比中文更大；正文思源宋 200–300、字距 0.12em、行高 2.0；黑底或深色底，留白占画面一半以上。",
+      "weights": {
+        "noto-serif-sc": [
+          200,
+          300
+        ]
+      }
+    },
+    "oriental": {
+      "name": "B 东方雅致",
+      "scene": "中式审美、茶、非遗、东方美学品牌；品牌起源、章节页",
+      "avoid": "信息密集页、数据表",
+      "roles": {
+        "display": "zcool-xiaowei",
+        "body": "noto-serif-sc",
+        "latin": "cormorant-garamond",
+        "numeric": "cormorant-garamond"
+      },
+      "rules": "标题站酷小薇，竖排（writing-mode: vertical-rl）、字距 0.3em；竖排标题避开「一」字，竖排里它只是一道横线；正文思源宋 300、竖排或窄栏；英文 Cormorant 大写、字距 1em 拉开；纸色底、景大人小，图片只占画面三分之一以内。",
+      "weights": {
+        "noto-serif-sc": [
+          300
+        ]
+      }
+    },
+    "business": {
+      "name": "C 商业理性",
+      "scene": "商业测算、经营复盘、渠道策略、平台运营方案",
+      "avoid": "品牌情绪页、封面主视觉",
+      "roles": {
+        "display": "harmonyos-sans-sc",
+        "body": "harmonyos-sans-sc",
+        "latin": "inter-tight",
+        "numeric": "inter-tight",
+        "mono": "ibm-plex-mono"
+      },
+      "rules": "标题 HarmonyOS 700、字距 -0.01em，结论句写全；关键数字 Inter Tight 300、字距 -0.045em、tabular-nums；口径和标签用 IBM Plex Mono 500；表格数字右对齐、等宽；白底，强调色只给涨跌。",
+      "weights": {
+        "harmonyos-sans-sc": [
+          400,
+          500,
+          700
+        ]
+      }
+    },
+    "lifestyle": {
+      "name": "D 生活种草",
+      "scene": "种草、达人内容、用户证言、生活方式与天然成分品牌",
+      "avoid": "正式商务页、测算页",
+      "roles": {
+        "display": "ma-shan-zheng",
+        "body": "lxgw-wenkai",
+        "latin": "instrument-serif",
+        "numeric": "instrument-serif"
+      },
+      "rules": "标题马善政毛笔楷书 100px 上下、一页最多两行；正文霞鹜文楷 400、行高 1.8，像人说话；英文和数字用 Instrument Serif 斜体做旁白和贴纸数字；暖色底、照片圆角微倾，标签做成胶囊。",
+      "weights": {
+        "lxgw-wenkai": [
+          400,
+          500
+        ]
+      }
+    },
+    "impact": {
+      "name": "E 潮流冲击",
+      "scene": "大促、年轻化品牌、发布会开场、活动主 KV 页",
+      "avoid": "高端品牌主叙事、长正文",
+      "roles": {
+        "display": "smiley-sans",
+        "body": "harmonyos-sans-sc",
+        "latin": "unbounded",
+        "numeric": "unbounded"
+      },
+      "rules": "标题得意黑 400px 以上、可出血裁切；数字 Unbounded 900、字距 -0.06em；一页只留一个最大元素；高饱和单色底配黑白；文字压图或出血时，信息字（时间、机制）不能被裁。",
+      "weights": {
+        "harmonyos-sans-sc": [
+          400,
+          700
+        ]
+      }
+    }
+  }
+}

@@ -7,7 +7,7 @@
 ## 必须读取
 
 - [../references/content-and-speaker.md](../references/content-and-speaker.md)
-- 导出时读取 [../references/html-editor-and-editable-pptx.md](../references/html-editor-and-editable-pptx.md)。
+- 导出时读取 [../references/html-editor-and-editable-pptx.md](../references/html-editor-and-editable-pptx.md)；项目用了字体套时另读 [../references/font-sets.md](../references/font-sets.md) 第 4 节，导出前运行 `font_sets.py embed`，交付可编辑 PPTX 时附 `font_sets.py pack` 的字体包。
 - 导出或拼装时再读取 [../references/workflow.md](../references/workflow.md) 的页面确认与交付部分。
 - 当 Owner 选择交付 **HTML 离线讲解台**或开启**分层动效增强**时，读取 [../references/presenter-html-and-motion.md](../references/presenter-html-and-motion.md)。
 - 当 Owner 选择交付**连续空间叙事大卷（真物理视差一镜画廊）**时，读取 [../references/continuous-spatial-gallery.md](../references/continuous-spatial-gallery.md) 并调用 `scripts/build_spatial_gallery.py`。

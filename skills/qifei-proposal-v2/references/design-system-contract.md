@@ -14,6 +14,8 @@
 
 文字层组件由 `python3 scripts/build_components.py <项目目录>` 从 `design-tokens.json` 编译成 `deck/components.css`（每个字号层级一个 `.q-<层级>` 类，Logo 槽位为 `.q-logo`）。页面用这些类，不自己写字号和 Logo 位置；改字号或 Logo 只改 tokens 再重新编译，全部页面一起变。`review_hooks.py inject` 会自动给页面加上这份样式。
 
+字体按 [font-sets.md](font-sets.md) 处理：品牌没有官方字体时，按场景选一套字体套，用 `font_sets.py apply` 写进 `design-tokens.json`（`font_set` 与 `fonts` 的 `display`、`body`、`latin`、`numeric`、`mono`），页面定稿后用 `font_sets.py embed` 按实际用字生成子集并嵌入 `components.css`。
+
 以上各项必须写出具体数值或规则，`validate_project.py` 会逐项检查，只写标题不算。模板见 `assets/project-template/DESIGN.md`。
 
 - 色彩职责、字体、字号与间距尺度；
