@@ -2,6 +2,8 @@
 
 ## 未发布（0.3.3 待改清单）
 
+- 新增场景字体套（`references/font-sets.md`、`assets/font-sets/font-sets.json`）：五套免费可商用字体，按场景选——A 奢品时尚（思源宋 + Bodoni Moda）、B 东方雅致（站酷小薇竖排 + 思源宋 + Cormorant）、C 商业理性（HarmonyOS Sans + Inter Tight + IBM Plex Mono）、D 生活种草（马善政毛笔楷书标题 + 霞鹜文楷正文 + Instrument Serif）、E 潮流冲击（得意黑 + Unbounded）；品牌有官方字体时用品牌的。`scripts/font_sets.py`：`fetch` 取字体到本机缓存（已装的不下载，字体文件不进仓库）、`apply` 写进 `design-tokens.json`、`embed` 按页面实际用字做 woff2 子集并嵌入 `components.css`（报出标题字体缺的字）、`pack` 给可编辑 PPTX 收件人打包字体与许可（HarmonyOS 只给下载地址）。`build_components.py` 输出 `--q-font-latin/numeric/mono` 与 `.q-num`、`.q-latin`、`.q-mono`；英文字体栈自动接本套中文正文字体。`compile_editable_pptx.mjs` 按每个字重在 PowerPoint 里的字体名写（如 `HarmonyOS Sans SC Medium`）。阶段 05、06、08 加入口；`DESIGN.md` 模板加字体套一栏。新增 `tests/test_font_sets.py`。
+- 测试数：加入字体套后共 295 项通过（macOS，0 跳过）；README 测试徽章同步为 295。
 - 新增储备动效「D 穿行」（`references/spatial-motion-reserve.md` 第 7 节）：讲者每按一次走一幕，2–4 幕实景用门柱这类实体遮挡物扫过换场，不叠化；定位为封面后的品牌来处或关键章节之间，与 Flow 真视差视频分工。`scripts/build_walkthrough.py`：`key` 绿幕抠层（可只留半边、可用整图补回玻璃瓶身等封闭空洞）、`sky` 天空/地景分层、`pack` 打包成讲解台动效包和单独预览页、`qa` 算文字对比度和露底；`scripts/walkthrough_qa.mjs` 截边界帧、文字背景，`--cast` 在有头 GPU 浏览器里按实际屏幕录帧查露底。引擎 `assets/spatial-motion/walkthrough-engine.js` 只用 2D canvas 渲染（一层一个 DOM 元素在 2 倍大屏上会超出图块显存，快速翻动时露底，已实测）。
 - 讲解台支持页内步进：`window.__qifeiPresenter.registerStepper(slide_key, {steps, setStep})`；→ 先走完本页各步再翻页，← 回到上一页的最后一步，页码显示步数，双屏同步带步数。「沉浸动效」按钮和 V 键原先没有接逻辑，现在能切换，关掉后按键直接到每一步终态。新增 `tests/test_walkthrough.py` 与 `tests/walkthrough-presenter.e2e.mjs`。
 - 测试数：加入「D 穿行」后 `python3 -m unittest discover -s tests` 共 284 项通过（macOS，0 跳过）；README 测试徽章同步为 284。

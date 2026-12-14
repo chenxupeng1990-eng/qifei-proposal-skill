@@ -26,6 +26,20 @@ const pxToPt = px => Number(px) * 72 / 144;
 const hex = rgb => rgb.map(value => Math.max(0, Math.min(255, value)).toString(16).padStart(2, '0')).join('').toUpperCase();
 const sha256 = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 mkdirSync(path.dirname(out), {recursive:true});
+// Embedded font sets (font_sets.py embed) record the family name each installed file goes by in
+// PowerPoint/WPS: a Medium or ExtraLight cut is often its own family there ("HarmonyOS Sans SC Medium").
+const fontsJson = path.join(project, 'deck/fonts/fonts.json');
+const pptxFaces = existsSync(fontsJson) ? (JSON.parse(readFileSync(fontsJson, 'utf8')).pptx_faces || {}) : {};
+const face = (family, weight, style) => {
+  const byStyle = pptxFaces[family] || {};
+  const table = byStyle[style === 'italic' ? 'italic' : 'normal'] || byStyle.normal;
+  const want = Number(weight) || 400;
+  if (!table) return {fontFace:family || 'Arial', bold:want >= 600};
+  const near = Object.keys(table).map(Number).sort((a, b) => Math.abs(a - want) - Math.abs(b - want) || b - a)[0];
+  const name = table[String(near)];
+  // a weight-specific family already carries its weight; only the base family needs the bold flag
+  return {fontFace:name, bold:name === family ? want >= 600 : false};
+};
 
 const pptx = new pptxgen();
 pptx.layout = 'LAYOUT_WIDE';
@@ -60,9 +74,8 @@ for (const page of manifest.slides || []) {
       ? item.runs.map(run => ({
           text:run.text,
           options:{
-            fontFace:run.style?.fontFamily || style.fontFamily || 'Arial',
+            ...face(run.style?.fontFamily || style.fontFamily, run.style?.fontWeight ?? style.fontWeight, run.style?.fontStyle || style.fontStyle),
             fontSize:pxToPt(run.style?.fontSizePx || style.fontSizePx),
-            bold:Number(run.style?.fontWeight ?? style.fontWeight) >= 600,
             italic:(run.style?.fontStyle || style.fontStyle) === 'italic',
             color:hex(run.style?.colorRgb || style.colorRgb || [0, 0, 0]),
           },
@@ -70,8 +83,8 @@ for (const page of manifest.slides || []) {
       : item.text;
     slide.addText(content, {
       x:pxToIn(box.x), y:pxToIn(box.y), w:pxToIn(box.width), h:pxToIn(box.height),
-      fontFace:style.fontFamily || 'Arial', fontSize:pxToPt(style.fontSizePx),
-      bold:Number(style.fontWeight) >= 600, italic:style.fontStyle === 'italic',
+      ...face(style.fontFamily, style.fontWeight, style.fontStyle), fontSize:pxToPt(style.fontSizePx),
+      italic:style.fontStyle === 'italic',
       color:hex(style.colorRgb || [0, 0, 0]), align:style.textAlign || 'left',
       valign:'top', margin:0, wrap:true,
       charSpacing:pxToPt(style.letterSpacingPx || 0),

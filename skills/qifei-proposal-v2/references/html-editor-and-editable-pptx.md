@@ -82,3 +82,4 @@ npm run editable:validate -- <项目目录>
 - PPTX备注包含页面锚点和冻结信息；
 - 包内不泄露本地绝对路径；
 - 在PowerPoint或WPS中抽查首页、章节页、密集内容页和结尾页的字体替代、换行与视觉对齐。
+- 用了字体套的项目，先 `font_sets.py embed`（记下每个字重在 PowerPoint 里的字体名，编译时照写），再 `font_sets.py pack` 把字体文件、许可和安装说明放进 `exports/fonts/` 随 PPTX 交付；见 `font-sets.md` 第 4 节。

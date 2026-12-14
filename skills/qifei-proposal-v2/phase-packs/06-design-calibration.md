@@ -11,6 +11,7 @@
 - [../references/design-and-generation.md](../references/design-and-generation.md)：跨阶段视觉不变量。
 - [../references/design-calibration-contract.md](../references/design-calibration-contract.md)
 - [../references/design-system-contract.md](../references/design-system-contract.md)
+- [../references/font-sets.md](../references/font-sets.md)（`font_sets.py apply` 写入 tokens）
 - [../references/page-production-loop.md](../references/page-production-loop.md)：**正式生产的设计要求**。校准页就是后续正式页的母版，做样张前先读，每张样张按正式页的要求做（整页底图＋文字层、文字区、参考图与产品规则），不能先做一套“好看但生产做不出来”的样稿。
 - 所需视觉能力不可用时读取 [../references/environment-degradation.md](../references/environment-degradation.md)。
 
