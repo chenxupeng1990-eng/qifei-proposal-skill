@@ -16,7 +16,7 @@
 <p align="center">If it helps you, please give it a ⭐ so more people making proposals can find it.</p>
 
 <p align="center">
-  <a href="https://github.com/chenxupeng1990-eng/qifei-proposal-skill/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/chenxupeng1990-eng/qifei-proposal-skill?style=flat-square&color=f5b301&logo=github"></a>
+  <a href="https://github.com/coordinate-lab/qifei-proposal-skill/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/coordinate-lab/qifei-proposal-skill?style=flat-square&color=f5b301&logo=github"></a>
   <img alt="Version" src="https://img.shields.io/badge/version-0.3.2-ff5f4d?style=flat-square">
   <img alt="HTML Motion Stage" src="https://img.shields.io/badge/HTML_Presenter-Dual--Screen_%26_Motion-c89d4a?style=flat-square">
   <img alt="Tests" src="https://img.shields.io/badge/tests-295%20passing-1f8b4c?style=flat-square">
@@ -47,7 +47,7 @@
 ### 42 seconds · Offline HTML presenter &amp; tiered motion showcase
 
 <p align="center">
-  <a href="https://github.com/chenxupeng1990-eng/qifei-proposal-skill/blob/codex/qifei-proposal-base/docs/readme-assets/motion-showcase-github.mp4">
+  <a href="https://github.com/coordinate-lab/qifei-proposal-skill/blob/codex/qifei-proposal-base/docs/readme-assets/motion-showcase-github.mp4">
     <img src="docs/readme-assets/v033/motion-showcase-reel.webp" alt="42-second showcase: offline HTML presenter, tiered motion, 3D pavilion and dual-screen console (click for full 1080p MP4 with audio)" width="100%">
   </a>
 </p>
@@ -328,7 +328,7 @@ After installing, tell the agent “use the proposal skill to build a proposal�
 ### 1. Clone and bootstrap
 
 ```bash
-git clone https://github.com/chenxupeng1990-eng/qifei-proposal-skill.git
+git clone https://github.com/coordinate-lab/qifei-proposal-skill.git
 cd qifei-proposal-skill
 python3 scripts/bootstrap.py --suite v2
 ```
@@ -442,7 +442,7 @@ docs/readme-assets/                     Videos, animated reel & studio screensho
 
 ## Status
 
-Active development lives on [`codex/qifei-proposal-base`](https://github.com/chenxupeng1990-eng/qifei-proposal-skill/tree/codex/qifei-proposal-base) (baseline `v0.3.2`, now including the upcoming `v0.3.3` offline HTML presenter, native dual-screen stage, tiered motion spec and pacing guardrail). All **244 Python tests (239 core + 5 installer)** pass. Real-world feedback and issues are welcome.
+Active development lives on [`codex/qifei-proposal-base`](https://github.com/coordinate-lab/qifei-proposal-skill/tree/codex/qifei-proposal-base) (baseline `v0.3.2`, now including the upcoming `v0.3.3` offline HTML presenter, native dual-screen stage, tiered motion spec and pacing guardrail). All **244 Python tests (239 core + 5 installer)** pass. Real-world feedback and issues are welcome.
 
 <a id="license"></a>
 

@@ -16,7 +16,7 @@
 <p align="center">觉得有用请点 ⭐，让更多做提案的人找到它。</p>
 
 <p align="center">
-  <a href="https://github.com/chenxupeng1990-eng/qifei-proposal-skill/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/chenxupeng1990-eng/qifei-proposal-skill?style=flat-square&color=f5b301&logo=github"></a>
+  <a href="https://github.com/coordinate-lab/qifei-proposal-skill/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/coordinate-lab/qifei-proposal-skill?style=flat-square&color=f5b301&logo=github"></a>
   <img alt="Version" src="https://img.shields.io/badge/version-0.3.2-ff5f4d?style=flat-square">
   <img alt="HTML Motion Stage" src="https://img.shields.io/badge/HTML_Presenter-Dual--Screen_%26_Motion-c89d4a?style=flat-square">
   <img alt="Tests" src="https://img.shields.io/badge/tests-295%20passing-1f8b4c?style=flat-square">
@@ -47,7 +47,7 @@
 ### 42 秒 · 离线 HTML 讲解台与分层动效实战
 
 <p align="center">
-  <a href="https://github.com/chenxupeng1990-eng/qifei-proposal-skill/blob/codex/qifei-proposal-base/docs/readme-assets/motion-showcase-github.mp4">
+  <a href="https://github.com/coordinate-lab/qifei-proposal-skill/blob/codex/qifei-proposal-base/docs/readme-assets/motion-showcase-github.mp4">
     <img src="docs/readme-assets/v033/motion-showcase-reel.webp" alt="42秒演示：离线 HTML 讲解台、分层动效、3D 展厅与双屏投屏（点击查看完整 1080p 有声 MP4）" width="100%">
   </a>
 </p>
@@ -326,7 +326,7 @@ Owner 的判断跨项目沉淀为三层：**Owner 偏好 / 方法论 / 项目记
 ### 1. 拉取仓库并初始化环境
 
 ```bash
-git clone https://github.com/chenxupeng1990-eng/qifei-proposal-skill.git
+git clone https://github.com/coordinate-lab/qifei-proposal-skill.git
 cd qifei-proposal-skill
 python3 scripts/bootstrap.py --suite v2
 ```
@@ -440,7 +440,7 @@ docs/readme-assets/                     本页视频、动图与界面展图
 
 ## 当前状态
 
-最新进展持续更新在 [`codex/qifei-proposal-base`](https://github.com/chenxupeng1990-eng/qifei-proposal-skill/tree/codex/qifei-proposal-base)（基线版本 `v0.3.2`，已合入 `v0.3.3` 预研能力：离线 HTML 讲解台、原生双屏投屏、分层动效规范与节奏护栏）。当前 **244 项 Python 单元测试（核心 239 + 安装自检 5）全部通过**。欢迎用真实提案任务实测并提 Issue。
+最新进展持续更新在 [`codex/qifei-proposal-base`](https://github.com/coordinate-lab/qifei-proposal-skill/tree/codex/qifei-proposal-base)（基线版本 `v0.3.2`，已合入 `v0.3.3` 预研能力：离线 HTML 讲解台、原生双屏投屏、分层动效规范与节奏护栏）。当前 **244 项 Python 单元测试（核心 239 + 安装自检 5）全部通过**。欢迎用真实提案任务实测并提 Issue。
 
 <a id="license"></a>
 
